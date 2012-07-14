@@ -12,6 +12,7 @@ use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\HtmlString;
+use InvalidArgumentException;
 
 final class SocialFeedBlockRenderer implements BlockRenderer
 {
@@ -33,7 +34,13 @@ final class SocialFeedBlockRenderer implements BlockRenderer
             return new HtmlString('');
         }
 
-        return new HtmlString(View::make($definition->publicViewName(), [
+        $view = $definition->publicViewName();
+
+        if (! view()->exists($view)) {
+            throw new InvalidArgumentException("View [{$view}] not found.");
+        }
+
+        return new HtmlString(View::make($view, [
             'feed' => $renderData,
         ])->render());
     }

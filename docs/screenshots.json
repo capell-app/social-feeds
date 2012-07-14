@@ -5,6 +5,7 @@
     "requiresInstalledPackage": true,
     "composerRequires": ["capell-app/social-feeds", "capell-app/block-library"],
     "outputDirectory": "packages/social-feeds/docs/screenshots",
+    "fixtureCommands": ["capell:social-feeds-screenshot-fixture"],
     "entries": [
         {
             "id": "social-feed-carousel-widget",

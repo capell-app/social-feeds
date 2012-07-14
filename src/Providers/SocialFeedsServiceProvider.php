@@ -8,6 +8,7 @@ use Capell\BlockLibrary\Contracts\BlockDefinitionProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockDefinitionProvider;
+use Capell\SocialFeeds\Console\Commands\SeedSocialFeedsScreenshotFixtureCommand;
 use Capell\SocialFeeds\Console\Commands\SyncSocialFeedsCommand;
 use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
 use Capell\SocialFeeds\Contracts\SocialFeedProviderProvider;
@@ -34,6 +35,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
             ->hasViews(self::$name)
             ->hasTranslations()
             ->hasCommands([
+                SeedSocialFeedsScreenshotFixtureCommand::class,
                 SyncSocialFeedsCommand::class,
             ])
             ->hasMigrations([
