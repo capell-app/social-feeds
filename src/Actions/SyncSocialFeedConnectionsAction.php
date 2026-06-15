@@ -8,6 +8,9 @@ use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @method static int run(?int $connectionId = null, ?int $limit = null)
+ */
 final class SyncSocialFeedConnectionsAction
 {
     use AsAction;
