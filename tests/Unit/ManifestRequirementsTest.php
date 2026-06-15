@@ -15,8 +15,8 @@ use Capell\SocialFeeds\Manifest\SocialFeedConnectionModelContribution;
 use Capell\SocialFeeds\Manifest\SocialFeedConnectionResourceContribution;
 use Capell\SocialFeeds\Manifest\SocialFeedItemModelContribution;
 use Capell\SocialFeeds\Manifest\SocialFeedItemResourceContribution;
-use Capell\SocialFeeds\Manifest\SocialFeedWidgetContribution;
 use Capell\SocialFeeds\Manifest\SocialFeedsSyncScheduleContribution;
+use Capell\SocialFeeds\Manifest\SocialFeedWidgetContribution;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\TestCase;
@@ -97,7 +97,7 @@ it('declares the shipped admin resources, frontend widget, and schema-owned mode
         ->and(class_implements(SocialFeedsSyncScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and($manifest['surfaces'])->toContain('console')
         ->and($manifest['capabilities'])->toContain('social-feeds-console')
-        ->and($manifest['database']['settings'])->toBeFalse()
+        ->and(data_get($manifest, 'database.settings'))->toBeFalse()
         ->and($manifest['settings'])->toBe([])
         ->and($manifest['contributionTraceability']['deferredContributions'])->toBe([]);
 });

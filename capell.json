@@ -214,7 +214,7 @@
                 "caption": "Provider registry extension surface"
             }
         ],
-        "categories": ["admin", "frontend", "growth"]
+        "categories": ["admin", "console", "frontend", "growth"]
     },
     "contributionTraceability": {
         "deferredContributions": []
