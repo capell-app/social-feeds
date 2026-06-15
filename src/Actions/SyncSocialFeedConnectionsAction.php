@@ -21,7 +21,7 @@ final class SyncSocialFeedConnectionsAction
             );
         }
 
-        return SocialFeedConnection::query()
+        return (int) SocialFeedConnection::query()
             ->where('status', SocialFeedConnectionStatus::Connected)
             ->orderBy('id')
             ->get()
