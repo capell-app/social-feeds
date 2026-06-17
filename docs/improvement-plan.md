@@ -16,9 +16,9 @@ Social Feeds is a premium growth package that contributes a `social-feed` Block 
 
 4. **Clean manifest traceability drift.** `contributionTraceability.deferredContributions` still listed shipped contribution types after admin resources, the frontend widget, and the scheduled sync path landed. Update traceability when package surfaces ship or are intentionally deferred. Evidence: `capell.json contributionTraceability`. - **S** - **Done 2026-06-15:** admin, frontend, model, and scheduled-job contributions are declared in `capell.json`; the package has no Settings class, so `database.settings`, `settings`, and deferred contributions now all consistently report no settings surface.
 
-5. **Add render budget and no-query Blade coverage.** `FetchSocialFeedRenderDataAction` queries local items and the Blade view renders prepared Data; that matches the public Blade safety rule. Add a zero-query Blade render test after hydrating `SocialFeedRenderData` and a bounded query test for the Action. Evidence: `FetchSocialFeedRenderDataAction`, `resources/views/blocks/social-feed.blade.php`, `SocialFeedBlockRenderTest`. - **S**
+5. **Add render budget and no-query Blade coverage.** `FetchSocialFeedRenderDataAction` queries local items and the Blade view renders prepared Data; that matches the public Blade safety rule. Add a zero-query Blade render test after hydrating `SocialFeedRenderData` and a bounded query test for the Action. Evidence: `FetchSocialFeedRenderDataAction`, `resources/views/blocks/social-feed.blade.php`, `SocialFeedBlockRenderTest`. - **S** - **Done 2026-06-16:** focused tests now prove render data fetching stays inside a small query budget and package Blade renders prepared data with zero database queries.
 
-6. **Improve public image accessibility.** The block renders feed media images with empty `alt`, which is defensible for decorative thumbnails but weak when captions are hidden or the image is the main content. Add a config option/derived alt text from caption/provider where appropriate, while preserving decorative alt for repeated previews. Evidence: `resources/views/blocks/social-feed.blade.php`. - **S**
+6. **Improve public image accessibility.** The block renders feed media images with empty `alt`, which is defensible for decorative thumbnails but weak when captions are hidden or the image is the main content. Add a config option/derived alt text from caption/provider where appropriate, while preserving decorative alt for repeated previews. Evidence: `resources/views/blocks/social-feed.blade.php`. - **S** - **Done 2026-06-16:** widgets now support `media_alt_strategy` (`auto`, `caption`, `decorative`), derive alt text from post text/author/provider when captions are hidden, and preserve decorative media when configured.
 
 ## 3. Missing Features (gaps)
 
@@ -26,7 +26,7 @@ Capabilities declared: social feeds, admin, frontend, provider registry, and cac
 
 - **Connection lifecycle is not operator-ready.** There is no admin creation/edit/testing workflow for credentials, feed URLs, provider selection, sync errors, or stale connections.
 - **OAuth states exist but no OAuth route/controller is visible.** The `social_feed_oauth_states` table implies future OAuth support, but no callback/start flow ships.
-- **No pruning/retention policy for cached items.** Cached feed items can grow indefinitely unless upsert logic replaces or the host cleans them.
+- **Shipped 2026-06-16: cached item retention is enforced per connection.** `UpsertSocialFeedItemsAction` keeps the newest `capell-social-feeds.retention_items` records after successful upserts and focused tests now pin the pruning behavior.
 - **No moderation/approval flow.** Public render uses latest cached items directly; there is no "hide this post", pinned posts, or approve-before-display path.
 - **No provider-native API depth.** API key/handle schema exists, but configured providers currently require `feed_url` and use RSS semantics.
 
@@ -34,7 +34,7 @@ Capabilities declared: social feeds, admin, frontend, provider registry, and cac
 
 1. **Done/Shipped: advertised admin capability has concrete admin resources.** Buyers/operators can manage connections, inspect cached items, and run manual syncs from Capell admin. - **P2**
 
-2. **Done/Shipped: cached rendering has a command and opt-in schedule.** `capell:social-feeds:sync` can sync all connected feeds or one connection, and `capell-social-feeds.sync_schedule_enabled` enables hourly scheduled sync. Remaining recommendation: add stale-sync health diagnostics. - **P2**
+2. **Done/Shipped: cached rendering has a command, opt-in schedule, and stale-sync diagnostics.** `capell:social-feeds:sync` can sync all connected feeds or one connection, `capell-social-feeds.sync_schedule_enabled` enables hourly scheduled sync, and the package health check reports connected feeds that never synced or exceeded the configured freshness window. - **P2**
 
 3. **Important gap: provider list can over-sell native integrations.** Provider names are registered, but most providers are feed-url wrappers. Recommended fix: align docs/copy or implement native API clients. - **P2**
 
@@ -67,10 +67,10 @@ Social Feeds belongs in `Capell Growth` because it turns external social proof i
 | Align provider docs/marketplace copy with RSS-compatible implementation reality | Done   | S      | Medium | §2.3, §4.3  |
 | Fix `contributionTraceability` for shipped/deferred surfaces                    | Done   | S      | Medium | §2.4        |
 | Align scheduled-job/settings metadata and docs                                  | Done   | S      | Medium | §2.4, §4    |
-| Add stale-sync health diagnostics                                               | Next   | S      | Medium | §2.2, §4.2  |
-| Add render budget/no-query public Blade coverage                                | Next   | S      | Medium | §2.5        |
-| Add cached item pruning/retention                                               | Next   | M      | Medium | §3          |
-| Add image alt strategy for media-heavy feeds                                    | Next   | S      | Low    | §2.6        |
+| Add stale-sync health diagnostics                                               | Done   | S      | Medium | §2.2, §4.2  |
+| Add render budget/no-query public Blade coverage                                | Done   | S      | Medium | §2.5        |
+| Add cached item pruning/retention                                               | Done   | M      | Medium | §3          |
+| Add image alt strategy for media-heavy feeds                                    | Done   | S      | Low    | §2.6        |
 | Add moderation/approval/pinning controls                                        | Later  | M      | Medium | §3          |
 | Add OAuth flow or remove OAuth state table from active docs until used          | Later  | L      | Medium | §3          |
 | Add native provider clients for the highest-value networks                      | Later  | L      | High   | §3, §5      |
@@ -99,4 +99,4 @@ Result: 19 tests, 105 assertions passed.
 - [x] Approved implementation slices shipped.
 - [x] Focused Social Feeds verification passed.
 - [x] Package tests passed.
-- [ ] Repo preflight passed for changed files.
+- [x] Repo preflight passed for changed files.
