@@ -259,6 +259,31 @@ it('prunes cached feed items beyond the configured per-connection retention limi
         ->and(SocialFeedItem::query()->where('external_id', 'new-post')->exists())->toBeTrue();
 });
 
+it('drops unsafe permalink schemes when upserting provider posts', function (): void {
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Example Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+    ]);
+
+    UpsertSocialFeedItemsAction::run($connection, [
+        new SocialFeedPostData(
+            externalId: 'unsafe-direct-post',
+            type: SocialFeedItemType::Link,
+            text: 'Unsafe direct post',
+            permalink: 'javascript:alert(1)',
+            mediaUrl: null,
+            thumbnailUrl: null,
+            authorName: null,
+            authorAvatarUrl: null,
+            publishedAt: now()->toImmutable(),
+            raw: [],
+        ),
+    ]);
+
+    expect(SocialFeedItem::query()->where('external_id', 'unsafe-direct-post')->value('permalink'))->toBeNull();
+});
+
 function socialFeedPost(string $externalId, string $text, int $daysAgo): SocialFeedPostData
 {
     return new SocialFeedPostData(

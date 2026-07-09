@@ -22,13 +22,13 @@ final class UpsertSocialFeedItemsAction
     {
         $now = now();
         $rows = array_map(
-            static fn (SocialFeedPostData $post): array => [
+            fn (SocialFeedPostData $post): array => [
                 'connection_id' => $connection->getKey(),
                 'provider' => $connection->provider,
                 'external_id' => $post->externalId,
                 'type' => $post->type->value,
                 'text' => $post->text,
-                'permalink' => $post->permalink,
+                'permalink' => $this->safePermalink($post->permalink),
                 'media_url' => $post->mediaUrl,
                 'thumbnail_url' => $post->thumbnailUrl,
                 'author_name' => $post->authorName,
@@ -70,5 +70,16 @@ final class UpsertSocialFeedItemsAction
         $connection->items()
             ->when($keptIds->isNotEmpty(), static fn (Builder $query): Builder => $query->whereNotIn('id', $keptIds->all()))
             ->delete();
+    }
+
+    private function safePermalink(?string $permalink): ?string
+    {
+        if ($permalink === null || $permalink === '') {
+            return null;
+        }
+
+        return in_array(parse_url($permalink, PHP_URL_SCHEME), ['http', 'https'], true)
+            ? $permalink
+            : null;
     }
 }
