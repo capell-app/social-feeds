@@ -40,6 +40,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_04_000001_create_social_feed_connections_table',
                 '2026_06_04_000002_create_social_feed_items_table',
                 '2026_06_04_000003_create_social_feed_oauth_states_table',
+                '2026_07_09_000001_add_render_index_to_social_feed_items_table',
             ]);
     }
 

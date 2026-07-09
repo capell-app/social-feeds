@@ -13,6 +13,7 @@ use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\TestCase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 uses(TestCase::class);
 
@@ -22,6 +23,10 @@ it('registers a safe premium social feed block definition', function (): void {
     expect($definition->safeForPublicOutput)->toBeTrue()
         ->and($definition->variantKeys())->toBe(['list', 'slideshow', 'carousel', 'paginated'])
         ->and($definition->settings)->toHaveCount(15);
+});
+
+it('indexes cached feed items for public render lookups', function (): void {
+    expect(Schema::hasIndex('social_feed_items', 'social_feed_items_connection_published_idx'))->toBeTrue();
 });
 
 it('renders cached items without leaking private connection details or raw html', function (): void {

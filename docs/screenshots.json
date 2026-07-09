@@ -53,6 +53,54 @@
             "notes": "Capture package documentation or diagnostics output showing built-in RSS, TikTok, YouTube, Bluesky, Instagram, Facebook, LinkedIn, X, and a custom provider.",
             "useCase": "A developer confirms social feeds can be extended without coupling their provider package to package internals.",
             "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-provider-registry.png"
+        },
+        {
+            "id": "social-feed-connection-setup",
+            "title": "Social feed connection setup.",
+            "package": "social-feeds",
+            "surface": "admin",
+            "targetType": "admin-resource-record",
+            "target": "SocialFeedConnectionResource.create",
+            "scenario": "admin-form",
+            "url": "/social-feeds/connections/create",
+            "waitFor": "form",
+            "colorSchemes": ["light"],
+            "required": false,
+            "notes": "Capture the connection form with provider, source URL/handle, cache settings, and enabled state when the admin runner exposes the resource.",
+            "useCase": "An administrator connects a social source before rendering public feed widgets.",
+            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-connection-setup.png"
+        },
+        {
+            "id": "social-feed-empty-public-state",
+            "title": "Social feed empty public state.",
+            "package": "social-feeds",
+            "surface": "frontend",
+            "targetType": "frontend-block",
+            "target": "social-feed",
+            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/social-feeds/empty",
+            "waitFor": ".capell-social-feed",
+            "colorSchemes": ["light"],
+            "required": false,
+            "notes": "Capture a public feed block with no cached items or a failed provider. The page must remain visitor-safe and hide provider diagnostics.",
+            "useCase": "A visitor sees a graceful empty state without learning about admin feed configuration.",
+            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-empty-public-state.png"
+        },
+        {
+            "id": "social-feed-item-moderation",
+            "title": "Social feed item moderation.",
+            "package": "social-feeds",
+            "surface": "admin",
+            "targetType": "admin-resource-record",
+            "target": "SocialFeedItemResource.edit",
+            "scenario": "admin-form",
+            "url": "/social-feeds/items/1/edit",
+            "waitFor": "form",
+            "colorSchemes": ["light"],
+            "required": false,
+            "notes": "Capture a cached item edit or moderation state if the package exposes one, including visibility, source attribution, and cached media fields.",
+            "useCase": "An editor reviews a cached social item before it appears in a public Capell widget.",
+            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-item-moderation.png"
         }
     ]
 }
