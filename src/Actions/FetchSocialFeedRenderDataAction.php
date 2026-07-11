@@ -9,6 +9,7 @@ use Capell\SocialFeeds\Data\SocialFeedRenderItemData;
 use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 final class FetchSocialFeedRenderDataAction
@@ -16,6 +17,21 @@ final class FetchSocialFeedRenderDataAction
     use AsAction;
 
     public function handle(SocialFeedWidgetConfigData $config): SocialFeedRenderData
+    {
+        $ttlSeconds = $this->renderCacheTtlSeconds();
+
+        if ($ttlSeconds <= 0) {
+            return $this->fetch($config);
+        }
+
+        return Cache::remember(
+            $this->cacheKey($config),
+            $ttlSeconds,
+            fn (): SocialFeedRenderData => $this->fetch($config),
+        );
+    }
+
+    private function fetch(SocialFeedWidgetConfigData $config): SocialFeedRenderData
     {
         $items = SocialFeedItem::query()
             ->select([
@@ -49,5 +65,33 @@ final class FetchSocialFeedRenderDataAction
             ->all();
 
         return new SocialFeedRenderData($config, $items);
+    }
+
+    private function renderCacheTtlSeconds(): int
+    {
+        $ttlSeconds = config('capell-social-feeds.render_cache_ttl_seconds', 60);
+
+        return is_numeric($ttlSeconds) ? max(0, (int) $ttlSeconds) : 60;
+    }
+
+    private function cacheKey(SocialFeedWidgetConfigData $config): string
+    {
+        return 'capell-social-feeds.render.' . hash('sha256', json_encode([
+            'connection_id' => $config->connectionId,
+            'provider' => $config->provider,
+            'layout' => $config->layout->value,
+            'limit' => $config->limit,
+            'page_size' => $config->pageSize,
+            'columns' => $config->columns,
+            'show_caption' => $config->showCaption,
+            'show_author' => $config->showAuthor,
+            'show_date' => $config->showDate,
+            'show_media' => $config->showMedia,
+            'autoplay' => $config->autoplay,
+            'transition_ms' => $config->transitionMs,
+            'aspect_ratio' => $config->aspectRatio,
+            'media_alt_strategy' => $config->mediaAltStrategy,
+            'empty_state' => $config->emptyState,
+        ], JSON_THROW_ON_ERROR));
     }
 }

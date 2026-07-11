@@ -101,6 +101,47 @@ it('fetches render data within a bounded query budget', function (): void {
         ->and($items)->toHaveCount(3);
 });
 
+it('caches public render data for repeated widget renders', function (): void {
+    config()->set('capell-social-feeds.render_cache_ttl_seconds', 300);
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Cached Feed',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+
+    SocialFeedItem::query()->create([
+        'connection_id' => $connection->getKey(),
+        'provider' => 'rss',
+        'external_id' => 'cached-post',
+        'type' => 'link',
+        'text' => 'Cached post',
+        'permalink' => 'https://example.test/posts/cached',
+        'author_name' => 'Example Author',
+        'published_at' => now(),
+    ]);
+
+    $config = SocialFeedWidgetConfigData::fromState([
+        'connection_id' => $connection->getKey(),
+        'layout' => 'carousel',
+        'limit' => 3,
+    ]);
+
+    $queryCount = 0;
+    DB::listen(static function () use (&$queryCount): void {
+        $queryCount++;
+    });
+
+    $firstRender = FetchSocialFeedRenderDataAction::run($config);
+    $secondRender = FetchSocialFeedRenderDataAction::run($config);
+
+    expect($queryCount)->toBe(1)
+        ->and($firstRender->items)->toHaveCount(1)
+        ->and($secondRender->items)->toHaveCount(1)
+        ->and($secondRender->items[0]->text)->toBe('Cached post');
+});
+
 it('renders prepared social feed data in Blade without database queries', function (): void {
     $renderData = new SocialFeedRenderData(
         config: SocialFeedWidgetConfigData::fromState([
