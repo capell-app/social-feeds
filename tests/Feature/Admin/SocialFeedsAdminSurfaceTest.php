@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
+use Capell\Core\Models\Site;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\SocialFeedItemResource;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
@@ -72,6 +73,31 @@ it('blocks social feed record access outside assigned sites including synced ite
 it('registers policies for social feed Filament resource models', function (): void {
     expect(Gate::getPolicyFor(SocialFeedConnection::class))->toBeInstanceOf(SocialFeedConnectionPolicy::class)
         ->and(Gate::getPolicyFor(SocialFeedItem::class))->toBeInstanceOf(SocialFeedItemPolicy::class);
+});
+
+it('scopes admin connection and item queries to assigned sites', function (): void {
+    $assignedSite = Site::factory()->create();
+    $otherSite = Site::factory()->create();
+    $actor = socialFeedsPolicyActor(assignedSiteIds: collect([(int) $assignedSite->getKey()]));
+    auth()->setUser($actor);
+
+    $assignedConnection = SocialFeedConnection::query()->create([
+        'site_id' => $assignedSite->getKey(),
+        'provider' => 'rss',
+        'name' => 'Assigned',
+        'status' => 'connected',
+    ]);
+    $otherConnection = SocialFeedConnection::query()->create([
+        'site_id' => $otherSite->getKey(),
+        'provider' => 'rss',
+        'name' => 'Other',
+        'status' => 'connected',
+    ]);
+    SocialFeedItem::query()->create(['connection_id' => $assignedConnection->getKey(), 'provider' => 'rss', 'external_id' => 'assigned', 'type' => 'link']);
+    SocialFeedItem::query()->create(['connection_id' => $otherConnection->getKey(), 'provider' => 'rss', 'external_id' => 'other', 'type' => 'link']);
+
+    expect(SocialFeedConnectionResource::getEloquentQuery()->pluck('name')->all())->toBe(['Assigned'])
+        ->and(SocialFeedItemResource::getEloquentQuery()->pluck('external_id')->all())->toBe(['assigned']);
 });
 
 /**

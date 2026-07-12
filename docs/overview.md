@@ -4,7 +4,7 @@
 
 ## What it does for you
 
-Social Feeds shows your latest social posts on your site. You connect a feed, choose how many posts appear, embed it on a page, and reconnect if it stops updating.
+Social Feeds shows cached RSS or RSS-compatible posts on your site. Named social-network options require a compatible external feed URL; they are not native OAuth/API integrations.
 
 ## Your screens
 

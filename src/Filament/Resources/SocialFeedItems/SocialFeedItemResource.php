@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Filament\Resources\SocialFeedItems;
 
 use BackedEnum;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\Pages\ListSocialFeedItems;
 use Capell\SocialFeeds\Models\SocialFeedItem;
@@ -59,7 +60,9 @@ final class SocialFeedItemResource extends Resource
     #[Override]
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('connection');
+        return parent::getEloquentQuery()
+            ->whereHas('connection', static fn (Builder $query): Builder => SiteScope::applyForCurrentActor($query, denyWhenMissingActor: true))
+            ->with('connection');
     }
 
     #[Override]

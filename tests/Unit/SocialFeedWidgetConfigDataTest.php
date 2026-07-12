@@ -24,7 +24,7 @@ it('normalises editor state into bounded widget config', function (): void {
         'aspect_ratio' => 'landscape',
         'media_alt_strategy' => 'caption',
         'empty_state' => 'message',
-    ]);
+    ], siteId: 10);
 
     expect($config->connectionId)->toBe(9)
         ->and($config->provider)->toBe('youtube')

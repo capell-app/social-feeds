@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Capell\BlockLibrary\Support\BlockRegistry;
+use Capell\Core\Models\Site;
+use Capell\Frontend\Contracts\FrontendContextReader;
+use Capell\Frontend\Support\CapellFrontendContext;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockRenderer;
 use Capell\SocialFeeds\Data\SocialFeedRenderData;
@@ -30,7 +33,13 @@ it('indexes cached feed items for public render lookups', function (): void {
 });
 
 it('renders cached items without leaking private connection details or raw html', function (): void {
+    $site = Site::factory()->create();
+    app()->instance(CapellFrontendContext::class, new CapellFrontendContext(
+        Mockery::mock(FrontendContextReader::class, ['site' => $site]),
+    ));
+
     $connection = SocialFeedConnection::query()->create([
+        'site_id' => $site->getKey(),
         'provider' => 'rss',
         'name' => 'Private Feed Name',
         'status' => SocialFeedConnectionStatus::Connected,
@@ -64,7 +73,9 @@ it('renders cached items without leaking private connection details or raw html'
 });
 
 it('fetches render data within a bounded query budget', function (): void {
+    $site = Site::factory()->create();
     $connection = SocialFeedConnection::query()->create([
+        'site_id' => $site->getKey(),
         'provider' => 'rss',
         'name' => 'Campaign Feed',
         'status' => SocialFeedConnectionStatus::Connected,
@@ -93,7 +104,7 @@ it('fetches render data within a bounded query budget', function (): void {
         'connection_id' => $connection->getKey(),
         'layout' => 'carousel',
         'limit' => 3,
-    ]));
+    ], siteId: (int) $site->getKey()));
     throw_unless($renderData instanceof SocialFeedRenderData, RuntimeException::class, 'Expected social feed render data.');
     $items = $renderData->items;
 
@@ -103,8 +114,10 @@ it('fetches render data within a bounded query budget', function (): void {
 
 it('caches public render data for repeated widget renders', function (): void {
     config()->set('capell-social-feeds.render_cache_ttl_seconds', 300);
+    $site = Site::factory()->create();
 
     $connection = SocialFeedConnection::query()->create([
+        'site_id' => $site->getKey(),
         'provider' => 'rss',
         'name' => 'Cached Feed',
         'status' => SocialFeedConnectionStatus::Connected,
@@ -126,7 +139,7 @@ it('caches public render data for repeated widget renders', function (): void {
         'connection_id' => $connection->getKey(),
         'layout' => 'carousel',
         'limit' => 3,
-    ]);
+    ], siteId: (int) $site->getKey());
 
     $queryCount = 0;
     DB::listen(static function () use (&$queryCount): void {
@@ -142,12 +155,44 @@ it('caches public render data for repeated widget renders', function (): void {
         ->and($secondRender->items[0]->text)->toBe('Cached post');
 });
 
+it('scopes render items and cache identity to the trusted site', function (): void {
+    config()->set('capell-social-feeds.render_cache_ttl_seconds', 300);
+    $site = Site::factory()->create();
+    $otherSite = Site::factory()->create();
+
+    foreach ([[$site, 'Visible post'], [$otherSite, 'Other tenant post']] as [$owner, $text]) {
+        $connection = SocialFeedConnection::query()->create([
+            'site_id' => $owner->getKey(),
+            'provider' => 'rss',
+            'name' => $text,
+            'status' => SocialFeedConnectionStatus::Connected,
+            'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+        ]);
+        SocialFeedItem::query()->create([
+            'connection_id' => $connection->getKey(),
+            'provider' => 'rss',
+            'external_id' => str($text)->slug()->toString(),
+            'type' => 'link',
+            'text' => $text,
+            'permalink' => 'https://example.test/post',
+            'published_at' => now(),
+        ]);
+    }
+
+    $state = ['layout' => 'list', 'limit' => 10];
+    $siteFeed = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState($state, (int) $site->getKey()));
+    $otherSiteFeed = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState($state, (int) $otherSite->getKey()));
+
+    expect(collect($siteFeed->items)->pluck('text')->all())->toBe(['Visible post'])
+        ->and(collect($otherSiteFeed->items)->pluck('text')->all())->toBe(['Other tenant post']);
+});
+
 it('renders prepared social feed data in Blade without database queries', function (): void {
     $renderData = new SocialFeedRenderData(
         config: SocialFeedWidgetConfigData::fromState([
             'layout' => 'list',
             'limit' => 1,
-        ]),
+        ], siteId: 10),
         items: [
             new SocialFeedRenderItemData(
                 provider: 'rss',
@@ -181,7 +226,7 @@ it('derives social feed media alt text when captions are hidden', function (): v
             'layout' => 'list',
             'limit' => 1,
             'show_caption' => false,
-        ]),
+        ], siteId: 10),
         items: [
             new SocialFeedRenderItemData(
                 provider: 'rss',
@@ -209,7 +254,7 @@ it('keeps social feed media decorative when configured', function (): void {
             'layout' => 'carousel',
             'limit' => 1,
             'media_alt_strategy' => 'decorative',
-        ]),
+        ], siteId: 10),
         items: [
             new SocialFeedRenderItemData(
                 provider: 'rss',

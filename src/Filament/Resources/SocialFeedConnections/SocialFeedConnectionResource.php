@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Filament\Resources\SocialFeedConnections;
 
 use BackedEnum;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
@@ -83,7 +84,7 @@ final class SocialFeedConnectionResource extends Resource
     #[Override]
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withCount('items');
+        return SiteScope::applyForCurrentActor(parent::getEloquentQuery(), denyWhenMissingActor: true)->withCount('items');
     }
 
     #[Override]

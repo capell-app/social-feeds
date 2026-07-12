@@ -6,6 +6,7 @@ namespace Capell\SocialFeeds\Blocks;
 
 use Capell\BlockLibrary\Contracts\BlockRenderer;
 use Capell\BlockLibrary\Data\BlockDefinitionData;
+use Capell\Frontend\Facades\Frontend;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Illuminate\Contracts\Support\Htmlable;
@@ -19,7 +20,13 @@ final class SocialFeedBlockRenderer implements BlockRenderer
      */
     public function render(BlockDefinitionData $definition, array $state = []): Htmlable
     {
-        $config = SocialFeedWidgetConfigData::fromState(array_replace($definition->defaults, $state));
+        $siteId = Frontend::site()?->getKey();
+
+        if ($siteId === null) {
+            return new HtmlString('');
+        }
+
+        $config = SocialFeedWidgetConfigData::fromState(array_replace($definition->defaults, $state), (int) $siteId);
         $renderData = FetchSocialFeedRenderDataAction::run($config);
 
         if (! $renderData->shouldRender()) {

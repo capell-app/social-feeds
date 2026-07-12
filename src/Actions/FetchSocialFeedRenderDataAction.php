@@ -45,6 +45,7 @@ final class FetchSocialFeedRenderDataAction
                 'author_avatar_url',
                 'published_at',
             ])
+            ->whereHas('connection', static fn (Builder $query): Builder => $query->where('site_id', $config->siteId))
             ->when($config->connectionId !== null, static fn (Builder $query): Builder => $query->where('connection_id', $config->connectionId))
             ->when($config->provider !== null, static fn (Builder $query): Builder => $query->where('provider', $config->provider))
             ->latest('published_at')
@@ -77,6 +78,7 @@ final class FetchSocialFeedRenderDataAction
     private function cacheKey(SocialFeedWidgetConfigData $config): string
     {
         return 'capell-social-feeds.render.' . hash('sha256', json_encode([
+            'site_id' => $config->siteId,
             'connection_id' => $config->connectionId,
             'provider' => $config->provider,
             'layout' => $config->layout->value,

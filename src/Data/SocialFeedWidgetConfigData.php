@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 final readonly class SocialFeedWidgetConfigData
 {
     public function __construct(
+        public int $siteId,
         public ?int $connectionId,
         public ?string $provider,
         public SocialFeedLayout $layout,
@@ -30,13 +31,14 @@ final readonly class SocialFeedWidgetConfigData
     /**
      * @param  array<string, mixed>  $state
      */
-    public static function fromState(array $state): self
+    public static function fromState(array $state, int $siteId): self
     {
         $maxLimit = max(1, (int) config('capell-social-feeds.max_limit', 48));
         $limit = self::clamp((int) Arr::get($state, 'limit', config('capell-social-feeds.default_limit', 12)), 1, $maxLimit);
         $pageSize = self::clamp((int) Arr::get($state, 'page_size', 6), 1, $limit);
 
         return new self(
+            siteId: $siteId,
             connectionId: is_numeric(Arr::get($state, 'connection_id')) ? (int) Arr::get($state, 'connection_id') : null,
             provider: is_string(Arr::get($state, 'provider')) && Arr::get($state, 'provider') !== '' ? Arr::get($state, 'provider') : null,
             layout: SocialFeedLayout::fromState(Arr::get($state, 'layout')),
