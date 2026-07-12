@@ -4,7 +4,7 @@
     "slug": "social-feeds",
     "displayName": "Social Feeds",
     "kind": "package",
-    "capellApiVersion": "^0.0",
+    "capellApiVersion": "^4.0",
     "version": "0.0.x-dev",
     "description": "Premium social feed widgets for Capell with cached public rendering, provider extensibility, and configurable list, slideshow, carousel, and paginated layouts.",
     "product": {
