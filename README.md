@@ -4,9 +4,9 @@
 
 ## What This Plugin Adds
 
-Social Feeds is an **Available**, **Schema-owning** Capell package in the **Capell Growth** product group. It ships as `capell-app/social-feeds` and extends these surfaces: admin, frontend, console.
+Social Feeds is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/social-feeds` and extends these surfaces: admin, frontend, console.
 
-Premium cached RSS and RSS-compatible feed widgets for Capell, with provider extensibility and configurable list, slideshow, carousel, and paginated layouts.
+Premium social feed widgets for Capell with cached public rendering, provider extensibility, and configurable list, slideshow, carousel, and paginated layouts.
 
 After install, admins get package-owned management surfaces and public users may see package-owned frontend output or routes.
 
@@ -14,7 +14,7 @@ Status details:
 
 - Status: Available
 - Tier: premium
-- Bundle: growth
+- Bundle: marketing-growth
 - Composer package: `capell-app/social-feeds`
 - Namespace: `Capell\SocialFeeds`
 - Theme key: not applicable
