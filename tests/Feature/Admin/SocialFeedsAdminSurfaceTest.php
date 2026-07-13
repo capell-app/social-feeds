@@ -102,6 +102,7 @@ it('scopes admin connection and item queries to assigned sites', function (): vo
 
 /**
  * @param  list<string>  $permissions
+ * @param  SupportCollection<int, int>|null  $assignedSiteIds
  */
 function socialFeedsPolicyActor(array $permissions = [], ?SupportCollection $assignedSiteIds = null): User
 {

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/** @method static SocialFeedRenderData run(SocialFeedWidgetConfigData $config) */
 final class FetchSocialFeedRenderDataAction
 {
     use AsAction;

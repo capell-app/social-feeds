@@ -22,11 +22,11 @@ final class SocialFeedBlockRenderer implements BlockRenderer
     {
         $siteId = Frontend::site()?->getKey();
 
-        if ($siteId === null) {
+        if (! is_int($siteId)) {
             return new HtmlString('');
         }
 
-        $config = SocialFeedWidgetConfigData::fromState(array_replace($definition->defaults, $state), (int) $siteId);
+        $config = SocialFeedWidgetConfigData::fromState(array_replace($definition->defaults, $state), $siteId);
         $renderData = FetchSocialFeedRenderDataAction::run($config);
 
         if (! $renderData->shouldRender()) {
