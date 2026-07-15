@@ -163,7 +163,7 @@
         "adminQueryBudget": 40,
         "cacheTags": ["social-feeds"],
         "cacheSafety": {
-            "cacheable": true,
+            "cacheable": false,
             "variesBy": ["site", "locale"],
             "sensitiveOutput": false,
             "invalidationSources": [
