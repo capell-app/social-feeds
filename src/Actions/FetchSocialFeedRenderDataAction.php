@@ -10,12 +10,14 @@ use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /** @method static SocialFeedRenderData run(SocialFeedWidgetConfigData $config) */
 final class FetchSocialFeedRenderDataAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(SocialFeedWidgetConfigData $config): SocialFeedRenderData
     {

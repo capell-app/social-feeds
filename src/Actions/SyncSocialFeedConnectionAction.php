@@ -8,7 +8,8 @@ use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Support\SocialFeedProviderRegistry;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
@@ -16,7 +17,8 @@ use Throwable;
  */
 final class SyncSocialFeedConnectionAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function __construct(private readonly SocialFeedProviderRegistry $providers) {}
 

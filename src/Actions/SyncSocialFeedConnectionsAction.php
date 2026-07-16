@@ -6,14 +6,16 @@ namespace Capell\SocialFeeds\Actions;
 
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static int run(?int $connectionId = null, ?int $limit = null)
  */
 final class SyncSocialFeedConnectionsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $connectionId = null, ?int $limit = null): int
     {
