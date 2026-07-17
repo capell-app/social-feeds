@@ -105,7 +105,6 @@ it('fetches render data within a bounded query budget', function (): void {
         'layout' => 'carousel',
         'limit' => 3,
     ], siteId: (int) $site->getKey()));
-    throw_unless($renderData instanceof SocialFeedRenderData, RuntimeException::class, 'Expected social feed render data.');
     $items = $renderData->items;
 
     expect($queryCount)->toBeLessThanOrEqual(2)

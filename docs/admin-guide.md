@@ -40,10 +40,10 @@ This guide is for editors who show cached social posts on the site and owners de
 
 ### Add when needed
 
-| Need                       | Enable                      |
-| -------------------------- | --------------------------- |
-| Show more than one feed | Additional **Social feed connections**  |
-| Keep the page tidy         | A small post count per feed |
+| Need                    | Enable                                 |
+| ----------------------- | -------------------------------------- |
+| Show more than one feed | Additional **Social feed connections** |
+| Keep the page tidy      | A small post count per feed            |
 
 ### Don't enable yet
 
@@ -51,15 +51,15 @@ This guide is for editors who show cached social posts on the site and owners de
 
 ### Who does what
 
-| Role       | First useful screen         |
-| ---------- | --------------------------- |
+| Role       | First useful screen                   |
+| ---------- | ------------------------------------- |
 | Editor     | The **Social feed** block on the page |
-| Site owner | **Growth > Social feed connections** |
+| Site owner | **Growth > Social feed connections**  |
 
 ## Troubleshooting for editors
 
-| What you see               | What it means                                  | What to do                                                    |
-| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
-| The feed is empty          | No posts have been cached yet, or the last sync failed | Use **Sync now**, then check **Last sync error** and the configured **Feed URL** |
+| What you see               | What it means                                                | What to do                                                                                               |
+| -------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| The feed is empty          | No posts have been cached yet, or the last sync failed       | Use **Sync now**, then check **Last sync error** and the configured **Feed URL**                         |
 | The feed stopped updating  | The feed URL is unavailable or scheduled sync is not enabled | Correct the URL and use **Sync now**; ask your developer to enable the optional scheduled sync if needed |
-| Too many posts on the page | The post count is high                         | Lower how many posts the widget shows                         |
+| Too many posts on the page | The post count is high                                       | Lower how many posts the widget shows                                                                    |
