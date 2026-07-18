@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Capell\BlockLibrary\Support\BlockRegistry;
 use Capell\Core\Models\Site;
 use Capell\Frontend\Contracts\FrontendContextReader;
-use Capell\Frontend\Support\CapellFrontendContext;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockRenderer;
 use Capell\SocialFeeds\Data\SocialFeedRenderData;
@@ -34,9 +33,7 @@ it('indexes cached feed items for public render lookups', function (): void {
 
 it('renders cached items without leaking private connection details or raw html', function (): void {
     $site = Site::factory()->create();
-    app()->instance(CapellFrontendContext::class, new CapellFrontendContext(
-        Mockery::mock(FrontendContextReader::class, ['site' => $site]),
-    ));
+    app()->instance(FrontendContextReader::class, Mockery::mock(FrontendContextReader::class, ['site' => $site]));
 
     $connection = SocialFeedConnection::query()->create([
         'site_id' => $site->getKey(),
