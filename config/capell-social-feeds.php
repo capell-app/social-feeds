@@ -6,6 +6,12 @@ return [
     'enabled' => env('CAPELL_SOCIAL_FEEDS_ENABLED', true),
     'http_timeout' => (int) env('CAPELL_SOCIAL_FEEDS_HTTP_TIMEOUT', 10),
     'http_connect_timeout' => (int) env('CAPELL_SOCIAL_FEEDS_HTTP_CONNECT_TIMEOUT', 3),
+    // Outbound retry policy for feed reads, which are idempotent GETs.
+    'http' => [
+        'retry_times' => (int) env('CAPELL_SOCIAL_FEEDS_HTTP_RETRY_TIMES', 3),
+        'retry_delay_ms' => (int) env('CAPELL_SOCIAL_FEEDS_HTTP_RETRY_DELAY_MS', 500),
+        'retry_after_max_ms' => (int) env('CAPELL_SOCIAL_FEEDS_HTTP_RETRY_AFTER_MAX_MS', 60000),
+    ],
     'allow_private_feed_urls' => false,
     'default_limit' => (int) env('CAPELL_SOCIAL_FEEDS_DEFAULT_LIMIT', 12),
     'max_limit' => (int) env('CAPELL_SOCIAL_FEEDS_MAX_LIMIT', 48),

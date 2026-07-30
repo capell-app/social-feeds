@@ -66,6 +66,40 @@ it('syncs rss feed items into the cached social feed table', function (): void {
         ->and(SocialFeedItem::query()->where('external_id', 'second-post')->exists())->toBeTrue();
 });
 
+it('retries a temporarily unavailable rss feed', function (): void {
+    config()->set('capell-social-feeds.http.retry_times', 2);
+    config()->set('capell-social-feeds.http.retry_delay_ms', 0);
+
+    Http::fake([
+        'https://example.test/feed.xml' => Http::sequence()
+            ->push('Unavailable', 503)
+            ->push(<<<'XML'
+                <?xml version="1.0" encoding="UTF-8" ?>
+                <rss version="2.0">
+                    <channel>
+                        <title>Example Updates</title>
+                        <item>
+                            <title>Recovered post</title>
+                            <link>https://example.test/posts/recovered</link>
+                            <guid>recovered-post</guid>
+                        </item>
+                    </channel>
+                </rss>
+                XML, 200, ['Content-Type' => 'application/rss+xml']),
+    ]);
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Example Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+
+    expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(1);
+
+    Http::assertSentCount(2);
+});
+
 it('keeps existing cached items when a provider request fails', function (): void {
     Http::fake([
         'https://example.test/feed.xml' => Http::response('Unavailable', 503),

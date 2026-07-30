@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Providers\Drivers;
 
+use Capell\Core\Support\Http\OutboundHttpRetry;
 use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
 use Capell\SocialFeeds\Contracts\SocialFeedProvider;
 use Capell\SocialFeeds\Data\ResolvedFeedEndpointData;
@@ -64,12 +65,17 @@ final class RssFeedProvider implements SocialFeedProvider
 
         $endpoint = $this->endpoint($feedUrl);
 
-        $response = Http::timeout((int) config('capell-social-feeds.http_timeout', 10))
-            ->connectTimeout((int) config('capell-social-feeds.http_connect_timeout', 3))
-            ->withoutRedirecting()
-            ->withHeaders(['Host' => $endpoint->hostHeader()])
-            ->withOptions($this->requestOptions($endpoint))
-            ->accept('application/rss+xml, application/atom+xml, application/xml, text/xml')
+        // Fetching a feed is an idempotent read, so retrying a throttled or briefly
+        // unavailable host is safe.
+        $response = OutboundHttpRetry::fromConfig('capell-social-feeds.http')
+            ->apply(
+                Http::timeout((int) config('capell-social-feeds.http_timeout', 10))
+                    ->connectTimeout((int) config('capell-social-feeds.http_connect_timeout', 3))
+                    ->withoutRedirecting()
+                    ->withHeaders(['Host' => $endpoint->hostHeader()])
+                    ->withOptions($this->requestOptions($endpoint))
+                    ->accept('application/rss+xml, application/atom+xml, application/xml, text/xml'),
+            )
             ->get($endpoint->url);
 
         if (! $response->successful()) {

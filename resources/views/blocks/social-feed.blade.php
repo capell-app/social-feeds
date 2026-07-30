@@ -16,9 +16,7 @@
     style="--capell-social-feed-columns: {{ $columns }}"
 >
     @if ($feed->items === [])
-        <p class="capell-social-feed__empty">
-            {{ __('capell-social-feeds::package.empty') }}
-        </p>
+        <p class="capell-social-feed__empty">{{ __('capell-social-feeds::package.empty') }}</p>
     @else
         <div class="capell-social-feed__items">
             @foreach ($feed->items as $item)
@@ -40,15 +38,11 @@
 
                     <div class="capell-social-feed__body">
                         @if ($feed->config->showAuthor && $item->authorName !== null)
-                            <p class="capell-social-feed__author">
-                                {{ $item->authorName }}
-                            </p>
+                            <p class="capell-social-feed__author">{{ $item->authorName }}</p>
                         @endif
 
                         @if ($feed->config->showCaption && $item->text !== null)
-                            <p class="capell-social-feed__caption">
-                                {{ $item->text }}
-                            </p>
+                            <p class="capell-social-feed__caption">{{ $item->text }}</p>
                         @endif
 
                         @if ($feed->config->showDate && $item->publishedAt !== null)
