@@ -101,6 +101,28 @@
             "notes": "Capture a cached item edit or moderation state if the package exposes one, including visibility, source attribution, and cached media fields.",
             "useCase": "An editor reviews a cached social item before it appears in a public Capell widget.",
             "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-item-moderation.png"
+        },
+        {
+            "id": "social-feeds-admin-sidebar-menu-open",
+            "title": "RSS feed sync and cached items with admin sidebar menu open.",
+            "package": "social-feeds",
+            "surface": "admin",
+            "targetType": "package-state",
+            "target": "social_feed_items",
+            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/social-feeds/rss-sync",
+            "waitFor": "table",
+            "colorSchemes": ["light"],
+            "required": false,
+            "notes": "Capture after creating an RSS connection, running the sync action, and confirming cached items exist for render. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "useCase": "An administrator verifies an RSS feed is connected and producing cached social feed items.",
+            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feeds-admin-sidebar-menu-open.png",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }
