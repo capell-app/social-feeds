@@ -32,7 +32,7 @@ final class SocialFeedItem extends Model
 
     protected $table = 'social_feed_items';
 
-    protected $guarded = [];
+    protected $guarded = ['id'];
 
     /**
      * @return BelongsTo<SocialFeedConnection, $this>

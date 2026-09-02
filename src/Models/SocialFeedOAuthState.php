@@ -22,7 +22,7 @@ final class SocialFeedOAuthState extends Model
 
     protected $table = 'social_feed_oauth_states';
 
-    protected $guarded = [];
+    protected $guarded = ['id'];
 
     /**
      * @return array<string, string>
