@@ -22,14 +22,14 @@ final class SeedSocialFeedsScreenshotFixtureAction
     public const string ConnectionName = 'Capell Dispatch';
 
     /**
-     * @var list<array{id: string, text: string, published: string}>
+     * @var list<array{id: string, text: string, publishedDays: int, publishedTime: string}>
      */
     private const array Items = [
-        ['id' => 'dispatch-2027-02-24', 'text' => 'Release notes: scheduled publishing now supports review reminders for every editor.', 'published' => '2027-02-24 10:00:00'],
-        ['id' => 'dispatch-2027-02-19', 'text' => 'Case study: how a regional museum rebuilt its events calendar in two weeks.', 'published' => '2027-02-19 09:30:00'],
-        ['id' => 'dispatch-2027-02-12', 'text' => 'Guide: structuring reusable content blocks so teams stop copying pages.', 'published' => '2027-02-12 12:15:00'],
-        ['id' => 'dispatch-2027-02-05', 'text' => 'Community call recap: accessibility checks editors can run before publishing.', 'published' => '2027-02-05 16:00:00'],
-        ['id' => 'dispatch-2027-01-29', 'text' => 'Behind the build: faster image handling for media-heavy landing pages.', 'published' => '2027-01-29 08:45:00'],
+        ['id' => 'dispatch-2027-02-24', 'text' => 'Release notes: scheduled publishing now supports review reminders for every editor.', 'publishedDays' => -1, 'publishedTime' => '10:00'],
+        ['id' => 'dispatch-2027-02-19', 'text' => 'Case study: how a regional museum rebuilt its events calendar in two weeks.', 'publishedDays' => -6, 'publishedTime' => '09:30'],
+        ['id' => 'dispatch-2027-02-12', 'text' => 'Guide: structuring reusable content blocks so teams stop copying pages.', 'publishedDays' => -13, 'publishedTime' => '12:15'],
+        ['id' => 'dispatch-2027-02-05', 'text' => 'Community call recap: accessibility checks editors can run before publishing.', 'publishedDays' => -20, 'publishedTime' => '16:00'],
+        ['id' => 'dispatch-2027-01-29', 'text' => 'Behind the build: faster image handling for media-heavy landing pages.', 'publishedDays' => -27, 'publishedTime' => '08:45'],
     ];
 
     public static function run(): int
@@ -40,13 +40,17 @@ final class SeedSocialFeedsScreenshotFixtureAction
 
         throw_unless(is_numeric($siteId), RuntimeException::class, 'Social Feeds screenshot fixtures require an installed site.');
 
+        // Dates hang off one seed-time anchor so captures always read as current
+        // and each status stays consistent with its dates.
+        $anchor = CarbonImmutable::now('UTC')->startOfDay();
+
         $connection = SocialFeedConnection::query()->updateOrCreate(
             ['site_id' => (int) $siteId, 'provider' => 'rss', 'name' => self::ConnectionName],
             [
                 'status' => SocialFeedConnectionStatus::Connected,
                 'credentials' => ['feed_url' => 'https://dispatch.example.test/feed.xml'],
                 'meta' => ['screenshot_fixture' => true],
-                'last_synced_at' => CarbonImmutable::parse('2027-02-24 10:05:00', 'UTC'),
+                'last_synced_at' => $anchor->subDay()->setTime(10, 5),
                 'sync_status' => 'idle',
                 'last_sync_error' => null,
             ],
@@ -62,7 +66,7 @@ final class SeedSocialFeedsScreenshotFixtureAction
                     'permalink' => 'https://dispatch.example.test/posts/' . $item['id'],
                     'author_name' => self::ConnectionName,
                     'raw' => ['screenshot_fixture' => true],
-                    'published_at' => CarbonImmutable::parse($item['published'], 'UTC'),
+                    'published_at' => $anchor->addDays($item['publishedDays'])->setTimeFromTimeString($item['publishedTime']),
                 ],
             );
         }

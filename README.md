@@ -10,8 +10,6 @@ Social Feeds adds provider-backed feed connections, scheduled item synchronizati
 
 Admins manage feed connections and synchronized items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.
 
-Evidence: [`src/Contracts/SocialFeedProvider.php`](src/Contracts/SocialFeedProvider.php), [`src/Actions/SyncSocialFeedConnectionAction.php`](src/Actions/SyncSocialFeedConnectionAction.php), [`src/Blocks/SocialFeedBlockRenderer.php`](src/Blocks/SocialFeedBlockRenderer.php), [`capell.json`](capell.json), [`tests/Feature/Admin/SocialFeedsAdminSurfaceTest.php`](tests/Feature/Admin/SocialFeedsAdminSurfaceTest.php), [`src/Actions/FetchSocialFeedRenderDataAction.php`](src/Actions/FetchSocialFeedRenderDataAction.php), [`tests/Feature/SocialFeedBlockRenderTest.php`](tests/Feature/SocialFeedBlockRenderTest.php), [`docs/overview.admin.md`](docs/overview.admin.md).
-
 Status details:
 
 - Status: Available
@@ -27,8 +25,6 @@ Status details:
 
 **For teams:** Editors can reuse recent social posts on site pages and reconnect or re-sync a feed when updates stop arriving.
 
-Evidence: [`src/Support/SocialFeedProviderRegistry.php`](src/Support/SocialFeedProviderRegistry.php), [`src/Data/SocialFeedPostData.php`](src/Data/SocialFeedPostData.php), [`src/Data/SocialFeedRenderData.php`](src/Data/SocialFeedRenderData.php), [`tests/Unit/SocialFeedProviderRegistryTest.php`](tests/Unit/SocialFeedProviderRegistryTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/SyncSocialFeedConnectionsAction.php`](src/Actions/SyncSocialFeedConnectionsAction.php), [`tests/Feature/RssFeedSyncTest.php`](tests/Feature/RssFeedSyncTest.php).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
@@ -42,7 +38,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Provider registry extension surface (shared, required evidence).
 - Social feed connection setup (admin, supplementary evidence).
 - Social feed empty public state (frontend, supplementary evidence).
-- Social feed item moderation (admin, supplementary evidence).
 - RSS feed sync and cached items with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
@@ -103,6 +98,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `FetchSocialFeedRenderDataAction`
 - `RedactSocialFeedSyncErrorAction`
+- `SeedSocialFeedsScreenshotFixtureAction`
 - `SyncSocialFeedConnectionAction`
 - `SyncSocialFeedConnectionsAction`
 - `UpsertSocialFeedItemsAction`
@@ -131,6 +127,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 ### Console command classes
 
+- `SeedSocialFeedsScreenshotFixtureCommand`
 - `SyncSocialFeedsCommand`
 
 ### Manifest contributions
@@ -199,12 +196,13 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/social-feeds`.
-2. Open the package admin surface at `/screenshot-fixtures/social-feeds/rss-sync` and confirm Social Feeds is available.
+2. Open the package admin surface at `/admin/social-feeds/items` and confirm Social Feeds is available.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Worked extension examples](docs/extension-contracts.md)
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-social-feeds.php`](config/capell-social-feeds.php).
 - [Troubleshooting](#troubleshooting)
@@ -214,6 +212,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Block Library](../block-library/README.md).
-- Focused tests: `vendor/bin/pest packages/social-feeds/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->

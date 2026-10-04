@@ -28,10 +28,10 @@
             "title": "RSS feed sync and cached items.",
             "package": "social-feeds",
             "surface": "admin",
-            "targetType": "package-state",
-            "target": "social_feed_items",
-            "scenario": "frontend-page",
-            "url": "/screenshot-fixtures/social-feeds/rss-sync",
+            "targetType": "admin-resource",
+            "target": "SocialFeedItemResource",
+            "scenario": "admin-index",
+            "url": "/admin/social-feeds/items",
             "waitFor": "table",
             "colorSchemes": ["light"],
             "required": true,
@@ -63,7 +63,7 @@
             "targetType": "admin-resource-record",
             "target": "SocialFeedConnectionResource.create",
             "scenario": "admin-form",
-            "url": "/social-feeds/connections/create",
+            "url": "/admin/social-feeds/connections/create",
             "waitFor": "form",
             "colorSchemes": ["light"],
             "required": false,
@@ -88,30 +88,14 @@
             "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-empty-public-state.png"
         },
         {
-            "id": "social-feed-item-moderation",
-            "title": "Social feed item moderation.",
-            "package": "social-feeds",
-            "surface": "admin",
-            "targetType": "admin-resource-record",
-            "target": "SocialFeedItemResource.edit",
-            "scenario": "admin-form",
-            "url": "/screenshot-fixtures/regular/social-feeds-moderation",
-            "waitFor": "#screenshot-fixture",
-            "colorSchemes": ["light"],
-            "required": false,
-            "notes": "Capture a cached item edit or moderation state if the package exposes one, including visibility, source attribution, and cached media fields.",
-            "useCase": "An editor reviews a cached social item before it appears in a public Capell widget.",
-            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-item-moderation.png"
-        },
-        {
             "id": "social-feeds-admin-sidebar-menu-open",
             "title": "RSS feed sync and cached items with admin sidebar menu open.",
             "package": "social-feeds",
             "surface": "admin",
-            "targetType": "package-state",
-            "target": "social_feed_items",
-            "scenario": "frontend-page",
-            "url": "/screenshot-fixtures/social-feeds/rss-sync",
+            "targetType": "admin-resource",
+            "target": "SocialFeedItemResource",
+            "scenario": "admin-index",
+            "url": "/admin/social-feeds/items",
             "waitFor": "table",
             "colorSchemes": ["light"],
             "required": false,
@@ -122,6 +106,10 @@
                 {
                     "type": "click",
                     "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
         }
