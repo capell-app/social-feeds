@@ -19,6 +19,7 @@ use Capell\SocialFeeds\Support\DefaultSocialFeedProviderProvider;
 use Capell\SocialFeeds\Support\DnsSocialFeedHostResolver;
 use Capell\SocialFeeds\Support\SocialFeedProviderRegistry;
 use Illuminate\Console\Scheduling\Schedule;
+use Override;
 use Spatie\LaravelPackageTools\Package;
 
 final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
@@ -27,6 +28,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/social-feeds';
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -43,9 +45,11 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_04_000002_create_social_feed_items_table',
                 '2026_06_04_000003_create_social_feed_oauth_states_table',
                 '2026_07_09_000001_add_render_index_to_social_feed_items_table',
+                '2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds',
             ]);
     }
 
+    #[Override]
     public function packageRegistered(): void
     {
         $this->app->register(AdminServiceProvider::class);

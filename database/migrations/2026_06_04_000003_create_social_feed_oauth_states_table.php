@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('connection_id')->nullable()->constrained('social_feed_connections')->cascadeOnDelete();
             $table->string('provider')->index();
             $table->string('state', 100)->unique();
-            $table->timestamp('expires_at')->index();
+            $table->dateTime('expires_at')->index();
             $table->timestamps();
         });
     }
