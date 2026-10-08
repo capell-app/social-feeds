@@ -66,6 +66,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `packages/social-feeds/database/migrations/2026_06_04_000002_create_social_feed_items_table.php`
 - `packages/social-feeds/database/migrations/2026_06_04_000003_create_social_feed_oauth_states_table.php`
 - `packages/social-feeds/database/migrations/2026_07_09_000001_add_render_index_to_social_feed_items_table.php`
+- `packages/social-feeds/database/migrations/2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`
 
 ### Models
 
@@ -135,6 +136,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedConnectionResourceContribution`
 - `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedItemResourceContribution`
 - `frontend-component: Capell\SocialFeeds\Manifest\SocialFeedWidgetContribution`
+- `migration: Capell\SocialFeeds\Manifest\SocialFeedsMigrationsContribution`
 - `model: Capell\SocialFeeds\Manifest\SocialFeedConnectionModelContribution`
 - `model: Capell\SocialFeeds\Manifest\SocialFeedItemModelContribution`
 - `scheduled-job: Capell\SocialFeeds\Manifest\SocialFeedsSyncScheduleContribution`
@@ -157,13 +159,13 @@ Screenshot contract: `docs/screenshots.json`.
 - Required tables: `social_feed_connections`, `social_feed_items`, `social_feed_oauth_states`.
 - Models: `SocialFeedConnection`, `SocialFeedItem`, `SocialFeedOAuthState`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_06_04_000001_create_social_feed_connections_table.php`, `2026_06_04_000002_create_social_feed_items_table.php`, `2026_06_04_000003_create_social_feed_oauth_states_table.php`, `2026_07_09_000001_add_render_index_to_social_feed_items_table.php`.
+- Migration files: `2026_06_04_000001_create_social_feed_connections_table.php`, `2026_06_04_000002_create_social_feed_items_table.php`, `2026_06_04_000003_create_social_feed_oauth_states_table.php`, `2026_07_09_000001_add_render_index_to_social_feed_items_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 
 ## Install Impact
 
-- Required packages: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`.
+- Required packages: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`, `capell-app/frontend`.
 - Admin navigation: declares `admin-resource: SocialFeedConnectionResourceContribution`, `admin-resource: SocialFeedItemResourceContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: none declared.
 - Permissions: `View:SocialFeedConnection`, `Create:SocialFeedConnection`, `Update:SocialFeedConnection`, `Delete:SocialFeedConnection`, `View:SocialFeedItem`; access also governed by package policies: `AbstractSocialFeedsResourcePolicy`, `SocialFeedConnectionPolicy`, `SocialFeedItemPolicy`.
@@ -177,7 +179,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Common Pitfalls
 
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`.
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`, `capell-app/frontend`.
 - Run migrations before opening package resources or public routes.
 - Review package configuration before production-like verification: `config/capell-social-feeds.php`.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:social-feeds:sync --all (package registered)`.

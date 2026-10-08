@@ -18,7 +18,8 @@
         "requires": [
             "capell-app/admin",
             "capell-app/block-library",
-            "capell-app/core"
+            "capell-app/core",
+            "capell-app/frontend"
         ],
         "supports": [],
         "conflicts": []
