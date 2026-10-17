@@ -56,6 +56,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
 
         $this->app->singleton(SocialFeedHostResolver::class, DnsSocialFeedHostResolver::class);
         $this->app->singleton(SocialFeedProviderRegistry::class);
+
         $this->app->tag([DefaultSocialFeedProviderProvider::class], SocialFeedProviderProvider::TAG);
         $this->app->tag([SocialFeedBlockDefinitionProvider::class], BlockDefinitionProvider::TAG);
 
@@ -68,29 +69,27 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
                 $provider->registerProviders($registry);
             }
         });
+    }
 
-        $this->app->booted(function (): void {
-            if (! CapellCore::isPackageInstalled(self::$packageName)) {
-                return;
-            }
+    #[Override]
+    protected function bootInstalledRuntime(): void
+    {
+        $this->surface()->models([
+            SocialFeedConnection::class,
+            SocialFeedItem::class,
+            SocialFeedOAuthState::class,
+        ]);
 
-            $this->surface()->models([
-                SocialFeedConnection::class,
-                SocialFeedItem::class,
-                SocialFeedOAuthState::class,
-            ]);
+        CapellCore::registerProtectedTable('social_feed_connections');
+        CapellCore::registerProtectedTable('social_feed_items');
+        CapellCore::registerProtectedTable('social_feed_oauth_states');
 
-            CapellCore::registerProtectedTable('social_feed_connections');
-            CapellCore::registerProtectedTable('social_feed_items');
-            CapellCore::registerProtectedTable('social_feed_oauth_states');
-
-            if ((bool) config('capell-social-feeds.sync_schedule_enabled', false)) {
-                $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-                    $schedule->command('capell:social-feeds:sync --all')
-                        ->hourly()
-                        ->withoutOverlapping();
-                });
-            }
-        });
+        if ((bool) config('capell-social-feeds.sync_schedule_enabled', false)) {
+            $this->registerSchedule(function (Schedule $schedule): void {
+                $schedule->command('capell:social-feeds:sync --all')
+                    ->hourly()
+                    ->withoutOverlapping();
+            });
+        }
     }
 }

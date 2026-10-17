@@ -85,7 +85,8 @@
             "required": false,
             "notes": "Capture a public feed block with no cached items or a failed provider. The page must remain visitor-safe and hide provider diagnostics.",
             "useCase": "A visitor sees a graceful empty state without learning about admin feed configuration.",
-            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-empty-public-state.png"
+            "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-empty-public-state.png",
+            "expectedState": "empty"
         },
         {
             "id": "social-feeds-admin-sidebar-menu-open",

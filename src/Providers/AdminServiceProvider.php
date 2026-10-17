@@ -6,7 +6,7 @@ namespace Capell\SocialFeeds\Providers;
 
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\SocialFeedItemResource;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
@@ -19,30 +19,18 @@ use Override;
 
 final class AdminServiceProvider extends ServiceProvider
 {
+    use RegistersInstalledRuntime;
+
     #[Override]
     public function register(): void
     {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
-
-        $this->registerAdminSurface();
-        $this->registerPolicies();
+        $this->registerInstalledRuntime(SocialFeedsServiceProvider::$packageName, 'admin');
     }
 
-    public function boot(): void
+    protected function bootInstalledRuntime(): void
     {
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
-
         $this->registerAdminSurface();
         $this->registerPolicies();
-    }
-
-    private function isPackageInstalled(): bool
-    {
-        return CapellCore::isPackageInstalled(SocialFeedsServiceProvider::$packageName);
     }
 
     private function registerAdminSurface(): void
