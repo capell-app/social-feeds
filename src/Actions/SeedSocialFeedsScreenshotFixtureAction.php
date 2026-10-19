@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Actions;
 
+use Capell\ScreenshotFixtures\FixtureState;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Enums\SocialFeedItemType;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
@@ -35,6 +36,9 @@ final class SeedSocialFeedsScreenshotFixtureAction
     public static function run(): int
     {
         self::assertDisposableScreenshotEnvironment();
+
+        require_once dirname(__DIR__, 4) . '/scripts/screenshots/FixtureState.php';
+        FixtureState::boot();
 
         $siteId = DB::table('sites')->orderBy('id')->value('id');
 
@@ -86,7 +90,9 @@ final class SeedSocialFeedsScreenshotFixtureAction
                 && in_array(getenv('CAPELL_SCREENSHOT_FIXTURE'), ['1', 'true', 'record-state'], true)
                 && is_string($basePath)
                 && is_string($appPath)
-                && $basePath === $appPath,
+                && $basePath === $appPath
+                && ($basePath === realpath(dirname(__DIR__, 4) . '/vendor/orchestra/testbench-core/laravel')
+                    || str_starts_with($basePath, dirname(__DIR__, 4) . '/tmp/testbench-skeletons/')),
             RuntimeException::class,
             'Social Feeds screenshot fixtures require the explicit disposable local screenshot environment.',
         );
