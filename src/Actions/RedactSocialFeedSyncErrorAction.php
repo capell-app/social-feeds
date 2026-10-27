@@ -14,12 +14,26 @@ final class RedactSocialFeedSyncErrorAction
     use AsFake;
     use AsObject;
 
-    public function handle(Throwable|string $error, SocialFeedConnection $connection): string
+    /**
+     * Pass every snapshot of the connection that may have shaped the message (for
+     * example the one fetched with and the one persisted now). Their values are
+     * replaced in a single pass, longest match first, so one credential being a
+     * prefix of another cannot leave the longer one partly visible.
+     */
+    public function handle(Throwable|string $error, SocialFeedConnection ...$connections): string
     {
         $redacted = $error instanceof Throwable ? $error->getMessage() : $error;
 
-        foreach ($this->knownSensitiveValues($connection) as $value) {
-            $redacted = str_replace($value, '[redacted]', $redacted);
+        $replacements = [];
+
+        foreach ($connections as $connection) {
+            foreach ($this->knownSensitiveValues($connection) as $value) {
+                $replacements[$value] = '[redacted]';
+            }
+        }
+
+        if ($replacements !== []) {
+            $redacted = strtr($redacted, $replacements);
         }
 
         foreach ($this->patterns() as $pattern => $replacement) {

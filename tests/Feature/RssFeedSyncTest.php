@@ -8,12 +8,16 @@ use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
 use Capell\SocialFeeds\Data\SocialFeedPostData;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Enums\SocialFeedItemType;
+use Capell\SocialFeeds\Enums\SocialFeedSyncOutcome;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\Fixtures\StaticSocialFeedHostResolver;
 use Capell\SocialFeeds\Tests\TestCase;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 uses(TestCase::class);
@@ -125,7 +129,7 @@ it('keeps existing cached items when a provider request fails', function (): voi
     $synced = SyncSocialFeedConnectionAction::run($connection, 10);
 
     expect($synced)->toBe(0)
-        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Connected)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
         ->and(SocialFeedItem::query()->where('external_id', 'existing')->exists())->toBeTrue();
 });
 
@@ -149,7 +153,7 @@ it('does not follow rss feed redirects to unchecked targets', function (): void 
     $synced = SyncSocialFeedConnectionAction::run($connection, 10);
 
     expect($synced)->toBe(0)
-        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Connected)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
         ->and(data_get($requestOptions, 'allow_redirects'))->toBeFalse()
         ->and(data_get($requestOptions, 'curl.' . CURLOPT_RESOLVE))->toBe(['example.test:443:93.184.216.34']);
 
@@ -306,10 +310,6 @@ it('drops unsafe permalink schemes when upserting provider posts', function (): 
             type: SocialFeedItemType::Link,
             text: 'Unsafe direct post',
             permalink: 'javascript:alert(1)',
-            mediaUrl: null,
-            thumbnailUrl: null,
-            authorName: null,
-            authorAvatarUrl: null,
             publishedAt: now()->toImmutable(),
             raw: [],
         ),
@@ -325,11 +325,158 @@ function socialFeedPost(string $externalId, string $text, int $daysAgo): SocialF
         type: SocialFeedItemType::Link,
         text: $text,
         permalink: "https://example.test/posts/{$externalId}",
-        mediaUrl: null,
-        thumbnailUrl: null,
         authorName: 'Example Author',
-        authorAvatarUrl: null,
         publishedAt: now()->subDays($daysAgo)->toImmutable(),
         raw: [],
     );
 }
+
+it('distinguishes unsuccessful RSS responses from a healthy empty feed', function (string $body, int $httpStatus, bool $succeeds): void {
+    Http::preventStrayRequests();
+    Http::fake(['https://example.test/feed.xml' => Http::response($body, $httpStatus)]);
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Response test', 'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection);
+    expect($result->outcome)->toBe($succeeds ? SocialFeedSyncOutcome::Succeeded : SocialFeedSyncOutcome::Failed)
+        ->and($result->count)->toBe(0)
+        ->and($connection->refresh()->sync_status)->toBe($succeeds ? 'idle' : 'failed')
+        ->and($connection->status)->toBe($succeeds ? SocialFeedConnectionStatus::Connected : SocialFeedConnectionStatus::Error);
+})->with([
+    'HTTP failure' => ['Unavailable', 503, false],
+    'unchecked redirect' => ['', 302, false],
+    'invalid XML' => ['<rss', 200, false],
+    'unexpected XML' => ['<html><body>Login required</body></html>', 200, false],
+    'empty RSS' => ['<rss version="2.0"><channel><title>Empty</title></channel></rss>', 200, true],
+    'empty Atom' => ['<feed xmlns="http://www.w3.org/2005/Atom"><title>Empty</title></feed>', 200, true],
+]);
+
+it('requires an RSS URL and preserves inactive state even with explicit retry and stale records', function (string $status): void {
+    Http::fake();
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Inactive', 'status' => 'connected', 'credentials' => [],
+    ]);
+    $action = resolve(SyncSocialFeedConnectionAction::class);
+    expect($action->sync($connection)->outcome)->toBe(SocialFeedSyncOutcome::Failed);
+    expect($connection->refresh()->last_sync_error)->not->toBeNull();
+
+    $connection->update(['status' => 'connected']);
+    SocialFeedConnection::query()->whereKey($connection->getKey())->update(['status' => $status]);
+    expect($action->sync($connection, retryFailed: true)->outcome)->toBe(SocialFeedSyncOutcome::Skipped)
+        ->and($connection->refresh()->status->value)->toBe($status);
+    Http::assertNothingSent();
+})->with(['disconnected', 'pending']);
+
+it('does not automatically retry an error connection', function (): void {
+    Http::fake();
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Failed', 'status' => 'error', 'sync_status' => 'failed', 'credentials' => [],
+    ]);
+    expect(resolve(SyncSocialFeedConnectionAction::class)->sync($connection)->outcome)->toBe(SocialFeedSyncOutcome::Skipped)
+        ->and(SyncSocialFeedConnectionAction::run($connection))->toBe(0)
+        ->and($connection->refresh()->sync_status)->toBe('failed');
+    Http::assertNothingSent();
+});
+
+it('redacts fetch-time and current credentials when they rotate during a failed RSS request', function (SocialFeedConnectionStatus $status, string $oldUrl, string $newUrl): void {
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Rotating credentials', 'status' => $status,
+        'credentials' => ['feed_url' => $oldUrl],
+    ]);
+    config()->set('capell-social-feeds.http.retry_times', 1);
+    Http::preventStrayRequests();
+    Http::fake(function (Request $request) use ($connection, $oldUrl, $newUrl): never {
+        expect($request->url())->toBe($oldUrl);
+        SocialFeedConnection::query()->whereKey($connection->getKey())->firstOrFail()->update(['credentials' => ['feed_url' => $newUrl]]);
+
+        throw new ConnectionException('cURL error 28 while requesting ' . $request->url() . '; current URL ' . $newUrl);
+    });
+
+    $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection, retryFailed: $status === SocialFeedConnectionStatus::Error);
+
+    expect($result->outcome)->toBe(SocialFeedSyncOutcome::Failed)
+        ->and($result->count)->toBe(0)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
+        ->and($connection->sync_status)->toBe('failed')
+        ->and($connection->credentials)->toBe(['feed_url' => $newUrl])
+        ->and($connection->last_sync_error)->toBe('cURL error 28 while requesting [redacted]; current URL [redacted]')
+        ->and($connection->last_sync_error)->not->toContain('CREDENTIAL-SENTINEL', 'auth=')
+        ->and($connection->last_synced_at)->toBeNull()
+        ->and($connection->items()->count())->toBe(0);
+})->with([SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Error])->with([
+    'distinct credentials' => ['https://example.test/feed.xml?auth=OLD-CREDENTIAL-SENTINEL-123456', 'https://example.test/feed.xml?auth=NEW-CREDENTIAL-SENTINEL-654321'],
+    'old URL is a prefix of the new URL' => ['https://example.test/feed-sentinel-url', 'https://example.test/feed-sentinel-url?auth=NEW-CREDENTIAL-SENTINEL-654321'],
+    'new URL is a prefix of the old URL' => ['https://example.test/feed-sentinel-url?auth=OLD-CREDENTIAL-SENTINEL-123456', 'https://example.test/feed-sentinel-url'],
+]);
+
+it('preserves a deliberate disconnect while an upstream request is in flight', function (int $responseStatus): void {
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Disconnecting', 'status' => 'connected',
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    Http::fake(function () use ($connection, $responseStatus) {
+        SocialFeedConnection::query()->whereKey($connection->getKey())->update(['status' => 'disconnected']);
+
+        return Http::response('<rss version="2.0"><channel><item><guid>too-late</guid></item></channel></rss>', $responseStatus);
+    });
+    config()->set('capell-social-feeds.http.retry_times', 1);
+    $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection, retryFailed: true);
+    expect($result->outcome)->toBe(SocialFeedSyncOutcome::Skipped)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Disconnected)
+        ->and($connection->items()->count())->toBe(0);
+})->with([200, 403]);
+
+it('preserves a disconnect during item persistence on an explicit Error retry', function (): void {
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Disconnecting retry', 'status' => 'error', 'sync_status' => 'failed',
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    Http::preventStrayRequests();
+    Http::fake(['https://example.test/feed.xml' => Http::response('<rss version="2.0"><channel><item><guid>persisted-post</guid></item></channel></rss>')]);
+    $disconnected = false;
+    DB::listen(function (QueryExecuted $query) use ($connection, &$disconnected): void {
+        if ($disconnected || ! str_starts_with(strtolower($query->sql), 'insert into') || ! str_contains($query->sql, 'social_feed_items')) {
+            return;
+        }
+
+        $disconnected = true;
+        SocialFeedConnection::query()->whereKey($connection->getKey())->update(['status' => 'disconnected']);
+    });
+
+    $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection, retryFailed: true);
+    expect($disconnected)->toBeTrue()
+        ->and($result->outcome)->toBe(SocialFeedSyncOutcome::Skipped)
+        ->and($result->count)->toBe(0)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Disconnected)
+        ->and($connection->sync_status)->toBe('idle')
+        ->and($connection->last_synced_at)->toBeNull()
+        ->and($connection->last_sync_error)->toBeNull();
+});
+
+it('preserves a disconnect made while preparing the failure write on an Error retry', function (): void {
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss', 'name' => 'Disconnecting failure', 'status' => 'error', 'sync_status' => 'failed',
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    config()->set('capell-social-feeds.http.retry_times', 1);
+    Http::preventStrayRequests();
+    Http::fake(['https://example.test/feed.xml' => Http::response('Unavailable', 503)]);
+    $disconnected = false;
+    DB::connection()->beforeExecuting(function (string $sql, array $bindings) use ($connection, &$disconnected): void {
+        if ($disconnected || ! str_starts_with(strtolower($sql), 'update') || ! str_contains($sql, 'social_feed_connections') || ! in_array('failed', $bindings, true)) {
+            return;
+        }
+
+        $disconnected = true;
+        SocialFeedConnection::query()->whereKey($connection->getKey())->update(['status' => 'disconnected']);
+    });
+
+    $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection, retryFailed: true);
+    expect($disconnected)->toBeTrue()
+        ->and($result->outcome)->toBe(SocialFeedSyncOutcome::Skipped)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Disconnected)
+        ->and($connection->sync_status)->toBe('idle')
+        ->and($connection->last_sync_error)->toBeNull()
+        ->and($connection->last_synced_at)->toBeNull();
+});

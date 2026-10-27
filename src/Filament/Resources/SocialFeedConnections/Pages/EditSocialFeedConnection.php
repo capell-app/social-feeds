@@ -19,6 +19,8 @@ final class EditSocialFeedConnection extends EditRecord
     #[Override]
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()];
+        return [DeleteAction::make()
+            ->modalHeading(__('capell-social-feeds::social_feed_connection.delete_modal.heading'))
+            ->modalDescription(__('capell-social-feeds::social_feed_connection.delete_modal.description'))];
     }
 }

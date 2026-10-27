@@ -56,7 +56,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'Social Feeds storage tables',
+            label: 'Social Feeds: database tables present',
             passed: $missingTables === [],
             message: $missingTables === []
                 ? 'The Social Feeds storage tables are present.'
@@ -64,6 +64,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             remediation: $missingTables === []
                 ? null
                 : 'Run the Capell migrations to create the Social Feeds connection, item, and OAuth state tables.',
+            id: 'legacy.social.feeds.storage.tables',
         );
     }
 
@@ -73,7 +74,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             && class_exists(SocialFeedBlockRenderer::class);
 
         return new DoctorCheckResultData(
-            label: 'Social Feeds frontend widget',
+            label: 'Social Feeds: public widget available',
             passed: $available,
             message: $available
                 ? 'The Social Feeds block definition and renderer are available.'
@@ -81,6 +82,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             remediation: $available
                 ? null
                 : 'Ensure the social-feeds package autoloader and service provider are registered.',
+            id: 'legacy.social.feeds.frontend.widget',
         );
     }
 
@@ -88,10 +90,10 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
     {
         if (! Schema::hasTable('social_feed_connections')) {
             return new DoctorCheckResultData(
-                label: 'Social Feeds stale syncs',
+                label: 'Social Feeds: feed updates on schedule',
                 passed: true,
                 message: 'Social Feeds sync freshness cannot be checked until the connections table exists.',
-                remediation: null,
+                id: 'legacy.social.feeds.stale.syncs',
             );
         }
 
@@ -107,7 +109,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             ->count();
 
         return new DoctorCheckResultData(
-            label: 'Social Feeds stale syncs',
+            label: 'Social Feeds: feed updates on schedule',
             passed: $staleConnectionCount === 0,
             message: $staleConnectionCount === 0
                 ? sprintf('All connected Social Feeds have synced within %d minutes.', $staleMinutes)
@@ -115,6 +117,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             remediation: $staleConnectionCount === 0
                 ? null
                 : 'Run capell:social-feeds:sync --all and confirm the scheduler or queue process is healthy.',
+            id: 'legacy.social.feeds.stale.syncs',
         );
     }
 

@@ -9,6 +9,7 @@ use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
+use Capell\SocialFeeds\Enums\SocialFeedSyncOutcome;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\CreateSocialFeedConnection;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\EditSocialFeedConnection;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\ListSocialFeedConnections;
@@ -29,6 +30,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Override;
 
 final class SocialFeedConnectionResource extends Resource
@@ -50,7 +53,8 @@ final class SocialFeedConnectionResource extends Resource
                     Select::make('status')->label(__('capell-social-feeds::package.fields.status'))->options(self::statusOptions())->required()->default(SocialFeedConnectionStatus::Connected->value),
                     TextInput::make('site_id')->label(__('capell-social-feeds::package.fields.site_id'))->numeric(),
                     TextInput::make('credentials.feed_url')->label(__('capell-social-feeds::package.fields.feed_url'))->url()->maxLength(2048),
-                    TextInput::make('credentials.handle')->label(__('capell-social-feeds::package.fields.handle'))->maxLength(255),
+                    TextInput::make('credentials.handle')->label(__('capell-social-feeds::package.fields.handle'))
+                        ->helperText(__('capell-social-feeds::package.fields.handle_help'))->maxLength(255),
                     TextInput::make('credentials.api_key')->label(__('capell-social-feeds::package.fields.api_key'))->password()->revealable()->maxLength(2048),
                     KeyValue::make('meta')->label(__('capell-social-feeds::package.fields.meta'))->columnSpanFull(),
                 ])
@@ -144,16 +148,31 @@ final class SocialFeedConnectionResource extends Resource
     private static function syncNowAction(): Action
     {
         return Action::make('sync_now')
-            ->label(__('capell-social-feeds::package.actions.sync_now'))
+            ->label(static fn (SocialFeedConnection $record): string => __('capell-social-feeds::package.actions.' . ($record->status === SocialFeedConnectionStatus::Error ? 'retry_sync' : 'sync_now')))
+            ->authorize('update')
+            ->disabled(static fn (SocialFeedConnection $record): bool => ! in_array($record->status, [SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Error], true))
+            ->tooltip(static fn (SocialFeedConnection $record): ?string => in_array($record->status, [SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Error], true) ? null : Lang::string('capell-social-feeds::package.notifications.connection_sync_skipped'))
             ->icon('heroicon-o-arrow-path')
             ->action(function (SocialFeedConnection $record): void {
-                $synced = SyncSocialFeedConnectionAction::run($record);
+                Gate::authorize('update', $record);
+                $result = resolve(SyncSocialFeedConnectionAction::class)->sync($record, retryFailed: true);
+
+                if ($result->outcome !== SocialFeedSyncOutcome::Succeeded) {
+                    $failed = $result->outcome === SocialFeedSyncOutcome::Failed;
+                    Notification::make('capell_social_feeds_connection_sync_' . ($failed ? 'failed' : 'skipped'))
+                        ->title(__('capell-social-feeds::package.notifications.connection_sync_' . ($failed ? 'failed' : 'skipped')))
+                        ->body($failed ? Lang::string('capell-social-feeds::package.notifications.connection_sync_repair') : null)
+                        ->status($failed ? 'danger' : 'warning')
+                        ->send();
+
+                    return;
+                }
 
                 Notification::make('capell_social_feeds_connection_synced')
                     ->title(trans_choice(
                         'capell-social-feeds::package.notifications.connection_synced',
-                        $synced,
-                        ['count' => $synced],
+                        $result->count,
+                        ['count' => $result->count],
                     ))
                     ->success()
                     ->send();

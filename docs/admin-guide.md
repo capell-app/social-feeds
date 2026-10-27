@@ -30,13 +30,13 @@ This guide is for editors who show cached social posts on the site and owners de
 
 1. Open **Growth > Social feed connections** and edit the connection.
 2. Check the selected provider and **Feed URL**, then save any correction.
-3. Select **Sync now** and review **Last sync error** if the result is not successful.
+3. Select **Retry failed sync** for an Error connection, or **Sync now** for a Connected one. A failed result displays a failure notice and retains **Last sync error**. A successful retry restores Connected and clears the error. Disconnected and Pending connections must be deliberately connected before syncing.
 
 ## Rolling out Social Feeds (for owners)
 
 ### Turn on first
 
-- **One active feed.** Add the RSS or Atom URL you update most and confirm it produces cached items before adding others.
+- One active feed. Add the RSS or Atom URL you update most and confirm it produces cached items before adding others.
 
 ### Add when needed
 

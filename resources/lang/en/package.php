@@ -67,7 +67,8 @@ return [
         'status' => 'Status',
         'site_id' => 'Site ID',
         'feed_url' => 'Feed URL',
-        'handle' => 'Handle',
+        'handle' => 'Key',
+        'handle_help' => 'Optional value stored with the connection, up to 255 characters. Built-in providers use the feed URL instead.',
         'api_key' => 'API key',
         'meta' => 'Metadata',
         'sync_status' => 'Sync status',
@@ -89,8 +90,18 @@ return [
     ],
     'actions' => [
         'sync_now' => 'Sync now',
+        'retry_sync' => 'Retry failed sync',
+    ],
+    'errors' => [
+        'feed_url_required' => 'RSS provider requires a feed_url credential.',
+        'http_failed' => 'Social feed request failed with HTTP status :status.',
+        'invalid_xml' => 'Social feed response is not valid XML.',
+        'unsupported_xml' => 'Social feed response is not an RSS or Atom feed.',
     ],
     'notifications' => [
+        'connection_sync_failed' => 'Social feed sync failed',
+        'connection_sync_repair' => 'Check the connection’s feed URL and credentials, save any corrections, then choose Retry failed sync. The last sync error is shown in the connections table.',
+        'connection_sync_skipped' => 'Sync skipped: connect this feed before syncing.',
         'connection_synced' => '{0} No new social feed items were synced.|{1} Synced one social feed item.|[2,*] Synced :count social feed items.',
     ],
     'commands' => [

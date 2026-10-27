@@ -110,6 +110,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `SocialFeedPostData`
 - `SocialFeedRenderData`
 - `SocialFeedRenderItemData`
+- `SocialFeedSyncResultData`
 - `SocialFeedWidgetConfigData`
 
 ### Command signatures
@@ -198,7 +199,15 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/social-feeds`.
-2. Open the package admin surface at `/admin/social-feeds/items` and confirm Social Feeds is available.
+2. For Editors: Permission to manage Social feed connections, an RSS or Atom URL, and a page supporting the Social feed block.
+3. Open `/admin/social-feeds/connections`. Create a connection using the feed URL and run Sync now. Add its Social feed block to a draft page and preview it.
+4. Check the result: The connection has cached items and the preview renders those posts without fetching the provider during page rendering. Next: Check the sync schedule and publish the page explicitly when ready.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

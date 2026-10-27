@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
+use Capell\Admin\Filament\Pages\SettingsPage;
 use Capell\Core\Models\Site;
+use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
+use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
+use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\ListSocialFeedConnections;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\SocialFeedItemResource;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
@@ -11,18 +15,39 @@ use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Policies\AbstractSocialFeedsResourcePolicy;
 use Capell\SocialFeeds\Policies\SocialFeedConnectionPolicy;
 use Capell\SocialFeeds\Policies\SocialFeedItemPolicy;
+use Capell\SocialFeeds\Tests\Fixtures\StaticSocialFeedHostResolver;
 use Capell\SocialFeeds\Tests\TestCase;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Panel;
+use Filament\PanelRegistry;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
 
 uses(TestCase::class);
 
 beforeEach(function (): void {
     app()->register(FilamentShieldServiceProvider::class);
+    $panel = Panel::make()->id('admin')->path('admin')->default();
+    resolve(PanelRegistry::class)->register($panel);
+    Filament::setCurrentPanel($panel);
+    Filament::bootCurrentPanel();
+    Route::name('filament.admin.')->group(static function () use ($panel): void {
+        SocialFeedConnectionResource::registerRoutes($panel);
+    });
+    Site::factory()->create(['id' => 10]);
+    Site::factory()->create(['id' => 20]);
 
     Config::set('filament-shield.permissions.separator', ':');
     Config::set('filament-shield.permissions.case', 'pascal');
@@ -117,6 +142,11 @@ function socialFeedsPolicyActor(array $permissions = [], ?SupportCollection $ass
         /** @var SupportCollection<int, int> */
         public SupportCollection $assignedSiteIds;
 
+        public function hasRole(string $role): bool
+        {
+            return false;
+        }
+
         public function checkPermissionTo(string $permission): bool
         {
             return in_array($permission, $this->permissions, true);
@@ -155,3 +185,94 @@ function socialFeedsPolicyPermission(string $ability, string $subject): string
         }
     })->permissionName();
 }
+
+it('displays the translated connection key helper', function (): void {
+    expect(resolve(Translator::class)->has('capell-social-feeds::package.fields.handle_help'))->toBeTrue();
+    $fields = SocialFeedConnectionResource::form(Schema::make(new SettingsPage))->getFlatFields();
+
+    expect($fields)->toHaveKey('credentials.handle');
+    $field = $fields['credentials.handle'];
+
+    $helper = $field->getChildSchema('below_content')?->getComponents()[0] ?? null;
+    expect($helper)->toBeInstanceOf(Text::class);
+    throw_unless($helper instanceof Text, RuntimeException::class);
+
+    expect($field->getLabel())->toBe(__('capell-social-feeds::package.fields.handle'))
+        ->and($helper->getContent())->toBe(__('capell-social-feeds::package.fields.handle_help'));
+});
+it('reports failed sync and recovers through the real table after correcting the URL', function (): void {
+    $this->actingAs(socialFeedsPolicyActor([
+        socialFeedsPolicyPermission('view_any', 'SocialFeedConnection'),
+        socialFeedsPolicyPermission('update', 'SocialFeedConnection'),
+    ]));
+    app()->instance(SocialFeedHostResolver::class, new StaticSocialFeedHostResolver([
+        'example.test' => ['93.184.216.34'],
+    ]));
+    Http::preventStrayRequests();
+    Http::fake(['https://example.test/feed.xml' => Http::response('<rss version="2.0"><channel><item><guid>recovered</guid><title>Recovered</title></item></channel></rss>')]);
+    $connection = SocialFeedConnection::query()->create([
+        'site_id' => 10, 'provider' => 'bluesky', 'name' => 'Repairable', 'status' => 'connected', 'credentials' => [],
+    ]);
+
+    $component = Livewire::test(ListSocialFeedConnections::class)
+        ->callAction(TestAction::make('sync_now')->table($connection));
+
+    Notification::assertNotified(Notification::make('capell_social_feeds_connection_sync_failed')
+        ->title(__('capell-social-feeds::package.notifications.connection_sync_failed'))
+        ->body(__('capell-social-feeds::package.notifications.connection_sync_repair'))
+        ->danger());
+    expect($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error);
+
+    $connection->update(['credentials' => ['feed_url' => 'https://example.test/feed.xml']]);
+    $component->callAction(TestAction::make('sync_now')->table($connection));
+
+    expect($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Connected)
+        ->and($connection->last_sync_error)->toBeNull()
+        ->and($connection->items()->where('external_id', 'recovered')->exists())->toBeTrue();
+    Http::assertSentCount(1);
+});
+
+it('keeps healthy empty feeds successful and inactive connections protected', function (string $status): void {
+    $this->actingAs(socialFeedsPolicyActor([
+        socialFeedsPolicyPermission('view_any', 'SocialFeedConnection'),
+        socialFeedsPolicyPermission('update', 'SocialFeedConnection'),
+    ]));
+    app()->instance(SocialFeedHostResolver::class, new StaticSocialFeedHostResolver(['example.test' => ['93.184.216.34']]));
+    Http::fake(['*' => Http::response('<rss version="2.0"><channel><title>Empty</title></channel></rss>')]);
+    $connection = SocialFeedConnection::query()->create([
+        'site_id' => 10, 'provider' => 'rss', 'name' => 'Empty', 'status' => $status,
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    $component = Livewire::test(ListSocialFeedConnections::class);
+    $action = TestAction::make('sync_now')->table($connection);
+    if ($status === 'connected') {
+        $component->callAction($action);
+        Notification::assertNotified(Notification::make('capell_social_feeds_connection_synced')
+            ->title(trans_choice('capell-social-feeds::package.notifications.connection_synced', 0, ['count' => 0]))->success());
+        Http::assertSentCount(1);
+    } else {
+        $component->assertActionDisabled($action)->callAction($action);
+        Http::assertNothingSent();
+    }
+
+    expect($connection->refresh()->status->value)->toBe($status);
+})->with(['connected', 'disconnected', 'pending']);
+
+it('refuses sync actions for foreign sites and view only operators', function (bool $foreign): void {
+    $permissions = [socialFeedsPolicyPermission('view_any', 'SocialFeedConnection')];
+    if ($foreign) {
+        $permissions[] = socialFeedsPolicyPermission('update', 'SocialFeedConnection');
+    }
+
+    $this->actingAs(socialFeedsPolicyActor($permissions));
+    Http::fake();
+    $connection = SocialFeedConnection::query()->create([
+        'site_id' => $foreign ? 20 : 10, 'provider' => 'bluesky', 'name' => 'Denied', 'status' => 'connected', 'sync_status' => 'failed', 'credentials' => [],
+    ]);
+    Livewire::test(ListSocialFeedConnections::class)
+        ->call('mountAction', 'sync_now', [], ['table' => true, 'recordKey' => (string) $connection->id])
+        ->call('callMountedAction');
+    expect($connection->refresh()->sync_status)->toBe('failed')
+        ->and($connection->status)->toBe(SocialFeedConnectionStatus::Connected);
+    Http::assertNothingSent();
+})->with([true, false]);

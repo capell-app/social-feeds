@@ -17,6 +17,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Override;
+use RuntimeException;
 use SimpleXMLElement;
 use Throwable;
 
@@ -24,16 +26,19 @@ final class RssFeedProvider implements SocialFeedProvider
 {
     public function __construct(private readonly ?SocialFeedHostResolver $hostResolver = null) {}
 
+    #[Override]
     public function key(): string
     {
         return 'rss';
     }
 
+    #[Override]
     public function label(): string
     {
         return 'RSS / Atom';
     }
 
+    #[Override]
     public function authStrategy(): SocialAuthStrategy
     {
         return SocialAuthStrategy::None;
@@ -42,6 +47,7 @@ final class RssFeedProvider implements SocialFeedProvider
     /**
      * @return array<string, mixed>
      */
+    #[Override]
     public function credentialSchema(): array
     {
         return [
@@ -55,13 +61,12 @@ final class RssFeedProvider implements SocialFeedProvider
     /**
      * @return array<int, SocialFeedPostData>
      */
+    #[Override]
     public function fetch(SocialFeedConnection $connection, int $limit): array
     {
         $feedUrl = Arr::get($connection->credentials ?? [], 'feed_url');
 
-        if (! is_string($feedUrl) || $feedUrl === '') {
-            return [];
-        }
+        throw_if(! is_string($feedUrl) || $feedUrl === '', InvalidArgumentException::class, __('capell-social-feeds::package.errors.feed_url_required'));
 
         $endpoint = $this->endpoint($feedUrl);
 
@@ -78,9 +83,7 @@ final class RssFeedProvider implements SocialFeedProvider
             )
             ->get($endpoint->url);
 
-        if (! $response->successful()) {
-            return [];
-        }
+        throw_unless($response->successful(), RuntimeException::class, __('capell-social-feeds::package.errors.http_failed', ['status' => $response->status()]));
 
         return array_slice($this->parseFeed($response->body(), $connection->name), 0, $limit);
     }
@@ -143,13 +146,7 @@ final class RssFeedProvider implements SocialFeedProvider
      */
     private function hasPrivateAddress(array $addresses): bool
     {
-        foreach ($addresses as $address) {
-            if ($this->isPrivateAddress($address)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($addresses, fn (string $address): bool => $this->isPrivateAddress($address));
     }
 
     private function isPrivateHostLabel(string $host): bool
@@ -204,19 +201,17 @@ final class RssFeedProvider implements SocialFeedProvider
             libxml_disable_entity_loader($previousEntityLoader);
         }
 
-        if (! $feed instanceof SimpleXMLElement) {
-            return [];
-        }
+        throw_unless($feed instanceof SimpleXMLElement, InvalidArgumentException::class, __('capell-social-feeds::package.errors.invalid_xml'));
 
-        if (property_exists($feed->channel, 'item') && $feed->channel->item !== null) {
+        if ($feed->getName() === 'rss' && isset($feed->channel)) {
             return $this->parseRssItems($feed, $fallbackAuthor);
         }
 
-        if (property_exists($feed, 'entry') && $feed->entry !== null) {
+        if ($feed->getName() === 'feed') {
             return $this->parseAtomEntries($feed, $fallbackAuthor);
         }
 
-        return [];
+        throw new InvalidArgumentException(__('capell-social-feeds::package.errors.unsupported_xml'));
     }
 
     /**

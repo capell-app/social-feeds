@@ -1,0 +1,8 @@
+{
+    "audience": "Editors",
+    "prerequisites": "Permission to manage Social feed connections, an RSS or Atom URL, and a page supporting the Social feed block.",
+    "destination": "/admin/social-feeds/connections",
+    "task": "Create a connection using the feed URL and run Sync now. Add its Social feed block to a draft page and preview it.",
+    "expectedResult": "The connection has cached items and the preview renders those posts without fetching the provider during page rendering.",
+    "nextStep": "Check the sync schedule and publish the page explicitly when ready."
+}
