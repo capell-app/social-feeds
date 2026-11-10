@@ -34,7 +34,7 @@ Items are upserted by connection and external ID. A successful feed response doe
 
 Deleting a connection cascades to its cached items and associated OAuth-state rows. The OAuth-state table is schema groundwork only: this package ships no OAuth route or state cleanup schedule. There is no age-based retention for connections, errors, metadata, or OAuth states.
 
-Feed credentials are encrypted, but connection metadata/errors and cached item text, author, URLs, raw provider data, and timestamps are plaintext. Protect database, logs, backups, and admin access. Social Feeds does not contribute a Privacy Center exporter or eraser.
+Feed credentials are encrypted, but connection metadata/errors and cached item text, author, URLs, raw provider data, and timestamps are plaintext. Protect database, logs, backups, and admin access. Social Feeds does not contribute a Privacy Centre exporter or eraser.
 
 ## Add the public block
 

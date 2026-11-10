@@ -6,6 +6,7 @@ namespace Capell\SocialFeeds\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Support\TableName;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockDefinitionProvider;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockRenderer;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
@@ -88,7 +89,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
 
     public function staleSyncCheck(): DoctorCheckResultData
     {
-        if (! Schema::hasTable('social_feed_connections')) {
+        if (! Schema::hasTable(TableName::resolve('social_feed_connections'))) {
             return new DoctorCheckResultData(
                 label: 'Social Feeds: feed updates on schedule',
                 passed: true,
@@ -127,7 +128,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
     public function missingTables(): array
     {
         return array_values(array_filter(
-            self::REQUIRED_TABLES,
+            array_map(TableName::resolve(...), self::REQUIRED_TABLES),
             static fn (string $table): bool => ! Schema::hasTable($table),
         ));
     }

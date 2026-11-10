@@ -7,6 +7,7 @@ namespace Capell\SocialFeeds\Providers;
 use Capell\BlockLibrary\Contracts\BlockDefinitionProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\TableName;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockDefinitionProvider;
 use Capell\SocialFeeds\Console\Commands\SeedSocialFeedsScreenshotFixtureCommand;
 use Capell\SocialFeeds\Console\Commands\SyncSocialFeedsCommand;
@@ -80,9 +81,9 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
             SocialFeedOAuthState::class,
         ]);
 
-        CapellCore::registerProtectedTable('social_feed_connections');
-        CapellCore::registerProtectedTable('social_feed_items');
-        CapellCore::registerProtectedTable('social_feed_oauth_states');
+        CapellCore::registerProtectedTable(TableName::resolve('social_feed_connections'));
+        CapellCore::registerProtectedTable(TableName::resolve('social_feed_items'));
+        CapellCore::registerProtectedTable(TableName::resolve('social_feed_oauth_states'));
 
         if ((bool) config('capell-social-feeds.sync_schedule_enabled', false)) {
             $this->registerSchedule(function (Schedule $schedule): void {

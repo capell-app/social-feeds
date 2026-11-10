@@ -2,167 +2,55 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
+## What It Does
 
-Social Feeds is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/social-feeds` and extends these surfaces: admin, frontend, console.
+Social Feeds adds provider-backed feed connections, scheduled item synchronisation, and cached public widgets with list, slideshow, carousel, and paginated layouts.
 
-Social Feeds adds provider-backed feed connections, scheduled item synchronization, and cached public widgets with list, slideshow, carousel, and paginated layouts.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-package-tools ^1.14.1`.
+- **Install:** `composer require capell-app/social-feeds`.
 
-Admins manage feed connections and synchronized items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.
+Admins manage feed connections and synchronised items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.
 
-Status details:
+## Who It Is For
 
-- Status: Available
-- Tier: premium
-- Bundle: marketing-growth
-- Composer package: `capell-app/social-feeds`
-- Namespace: `Capell\SocialFeeds`
-- Theme key: not applicable
-
-## Why It Matters
-
-**For developers:** The provider registry and typed feed data separate network retrieval from synchronization and public rendering.
+**For developers:** The provider registry and typed feed data separate network retrieval from synchronisation and public rendering.
 
 **For teams:** Editors can reuse recent social posts on site pages and reconnect or re-sync a feed when updates stop arriving.
 
-## Screens And Workflow
+## Quick Start
 
-Screenshot contract: `docs/screenshots.json`.
+1. Install the package: `composer require capell-app/social-feeds`.
+2. For Editors: Permission to manage Social feed connections, an RSS or Atom URL, and a page supporting the Social feed block.
+3. Open `/admin/social-feeds/connections`. Create a connection using the feed URL and run Sync now. Add its Social feed block to a draft page and preview it.
+4. Check the result: The connection has cached items and the preview renders those posts without fetching the provider during page rendering. Next: Check the sync schedule and publish the page explicitly when ready.
+
+## Configure
+
+- **Configuration files:** `config/capell-social-feeds.php`.
+- **Commands:** `php artisan capell:social-feeds:sync`.
+
+## Limits And Pitfalls
+
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`.
+- Run migrations before opening package resources or public routes.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:social-feeds:sync --all (package registered)`.
+- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
+- Custom write integrations must preserve invalidation for `social-feeds` cache tags.
+
+## Screens And Workflow
 
 ![Social feed carousel widget](docs/screenshots/social-feed-carousel-widget.png)
 
 ![RSS feed sync and cached items](docs/screenshots/social-feed-rss-sync.png)
 
-- Social feed carousel widget (frontend, required evidence).
-- RSS feed sync and cached items (admin, required evidence).
-- Provider registry extension surface (shared, required evidence).
-- Social feed connection setup (admin, supplementary evidence).
-- Social feed empty public state (frontend, supplementary evidence).
-- RSS feed sync and cached items with admin sidebar menu open (admin, supplementary evidence).
-
-## Technical Shape
-
-### Service providers
-
-- `Capell\SocialFeeds\Providers\SocialFeedsServiceProvider`
-- `Capell\SocialFeeds\Providers\AdminServiceProvider`
-- `AbstractConfiguredProvider`
-- `BlueskyFeedProvider`
-- `FacebookFeedProvider`
-- `InstagramFeedProvider`
-- `LinkedInFeedProvider`
-- `RssFeedProvider`
-- `TikTokFeedProvider`
-- `XFeedProvider`
-- `YouTubeFeedProvider`
-
-### Config files
-
-- `packages/social-feeds/config/capell-social-feeds.php`
-
-### Migrations
-
-- `packages/social-feeds/database/migrations/2026_06_04_000001_create_social_feed_connections_table.php`
-- `packages/social-feeds/database/migrations/2026_06_04_000002_create_social_feed_items_table.php`
-- `packages/social-feeds/database/migrations/2026_06_04_000003_create_social_feed_oauth_states_table.php`
-- `packages/social-feeds/database/migrations/2026_07_09_000001_add_render_index_to_social_feed_items_table.php`
-- `packages/social-feeds/database/migrations/2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`
-
-### Models
-
-- `SocialFeedConnection`
-- `SocialFeedItem`
-- `SocialFeedOAuthState`
-
-### Filament classes
-
-- `CreateSocialFeedConnection`
-- `EditSocialFeedConnection`
-- `ListSocialFeedConnections`
-- `SocialFeedConnectionResource`
-- `ListSocialFeedItems`
-- `SocialFeedItemResource`
-
-### Policies
-
-- `AbstractSocialFeedsResourcePolicy`
-- `SocialFeedConnectionPolicy`
-- `SocialFeedItemPolicy`
-
-### Extension contracts
-
-- `SocialFeedHostResolver`
-- `SocialFeedProvider`
-- `SocialFeedProviderProvider`
-
-### Actions
-
-- `FetchSocialFeedRenderDataAction`
-- `RedactSocialFeedSyncErrorAction`
-- `SeedSocialFeedsScreenshotFixtureAction`
-- `SyncSocialFeedConnectionAction`
-- `SyncSocialFeedConnectionsAction`
-- `UpsertSocialFeedItemsAction`
-
-### Data objects
-
-- `ResolvedFeedEndpointData`
-- `SocialFeedPostData`
-- `SocialFeedRenderData`
-- `SocialFeedRenderItemData`
-- `SocialFeedSyncResultData`
-- `SocialFeedWidgetConfigData`
-
-### Command signatures
-
-- `capell:social-feeds:sync`
-
-### Manifest action API
-
-- `fetchRenderData: Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction`
-- `syncConnection: Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction`
-- `upsertItems: Capell\SocialFeeds\Actions\UpsertSocialFeedItemsAction`
-
-### Scheduled commands
-
-- `capell:social-feeds:sync --all (package registered)`
-
-### Console command classes
-
-- `SeedSocialFeedsScreenshotFixtureCommand`
-- `SyncSocialFeedsCommand`
-
-### Manifest contributions
-
-- `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedConnectionResourceContribution`
-- `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedItemResourceContribution`
-- `frontend-component: Capell\SocialFeeds\Manifest\SocialFeedWidgetContribution`
-- `migration: Capell\SocialFeeds\Manifest\SocialFeedsMigrationsContribution`
-- `model: Capell\SocialFeeds\Manifest\SocialFeedConnectionModelContribution`
-- `model: Capell\SocialFeeds\Manifest\SocialFeedItemModelContribution`
-- `scheduled-job: Capell\SocialFeeds\Manifest\SocialFeedsSyncScheduleContribution`
-
-### Health checks
-
-- `Capell\SocialFeeds\Health\SocialFeedsHealthCheck`
-
-### Blade views
-
-- `packages/social-feeds/resources/views/blocks/social-feed.blade.php`
-
-### Cache tags
-
-- `social-feeds`
-
-
-## Data Model
-
-- Required tables: `social_feed_connections`, `social_feed_items`, `social_feed_oauth_states`.
-- Models: `SocialFeedConnection`, `SocialFeedItem`, `SocialFeedOAuthState`.
-- Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_06_04_000001_create_social_feed_connections_table.php`, `2026_06_04_000002_create_social_feed_items_table.php`, `2026_06_04_000003_create_social_feed_oauth_states_table.php`, `2026_07_09_000001_add_render_index_to_social_feed_items_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`.
-- Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
+- Social feed carousel widget (frontend).
+- RSS feed sync and cached items (admin).
+- Provider registry extension surface (shared).
+- Social feed connection setup (admin).
+- Social feed empty public state (frontend).
+- RSS feed sync and cached items with admin sidebar menu open (admin).
 
 ## Install Impact
 
@@ -178,15 +66,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Cache tags: `social-feeds`.
 - Commands: `capell:social-feeds:sync`.
 
-## Common Pitfalls
-
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`, `capell-app/frontend`.
-- Run migrations before opening package resources or public routes.
-- Review package configuration before production-like verification: `config/capell-social-feeds.php`.
-- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:social-feeds:sync --all (package registered)`.
-- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Custom write integrations must preserve invalidation for `social-feeds` cache tags.
-
 ## Troubleshooting
 
 | Symptom | Likely cause | Check | Fix |
@@ -195,13 +74,6 @@ Screenshot contract: `docs/screenshots.json`.
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
 | Public output leaks unexpected state | Render data, cache variation, or authoring boundary has regressed | Check public Blade, cache tags, and public-output safety tests | Move data loading out of Blade and rerun the package public-output tests |
-
-## Quick Start
-
-1. Install the package: `composer require capell-app/social-feeds`.
-2. For Editors: Permission to manage Social feed connections, an RSS or Atom URL, and a page supporting the Social feed block.
-3. Open `/admin/social-feeds/connections`. Create a connection using the feed URL and run Sync now. Add its Social feed block to a draft page and preview it.
-4. Check the result: The connection has cached items and the preview renders those posts without fetching the provider during page rendering. Next: Check the sync schedule and publish the page explicitly when ready.
 
 ## Upgrading
 
@@ -217,7 +89,7 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-social-feeds.php`](config/capell-social-feeds.php).
 - [Troubleshooting](#troubleshooting)
-- [Screenshot contract](docs/screenshots.json)
+- [Developer reference](docs/reference.md)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Models;
 
+use Capell\Core\Concerns\HasCapellTable;
 use Capell\Core\Models\Site;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Carbon\CarbonImmutable;
@@ -27,6 +28,8 @@ use Override;
  */
 final class SocialFeedConnection extends Model
 {
+    use HasCapellTable;
+
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 

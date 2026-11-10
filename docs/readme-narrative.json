@@ -1,6 +1,6 @@
 {
     "whatThisPluginAdds": {
-        "text": "Social Feeds adds provider-backed feed connections, scheduled item synchronization, and cached public widgets with list, slideshow, carousel, and paginated layouts.",
+        "text": "Social Feeds adds provider-backed feed connections, scheduled item synchronisation, and cached public widgets with list, slideshow, carousel, and paginated layouts.",
         "evidence": [
             "src/Contracts/SocialFeedProvider.php",
             "src/Actions/SyncSocialFeedConnectionAction.php",
@@ -9,7 +9,7 @@
         ]
     },
     "surfaceOutcome": {
-        "text": "Admins manage feed connections and synchronized items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.",
+        "text": "Admins manage feed connections and synchronised items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.",
         "evidence": [
             "tests/Feature/Admin/SocialFeedsAdminSurfaceTest.php",
             "src/Actions/FetchSocialFeedRenderDataAction.php",
@@ -19,7 +19,7 @@
     },
     "whyItMatters": {
         "developers": {
-            "text": "The provider registry and typed feed data separate network retrieval from synchronization and public rendering.",
+            "text": "The provider registry and typed feed data separate network retrieval from synchronisation and public rendering.",
             "evidence": [
                 "src/Support/SocialFeedProviderRegistry.php",
                 "src/Data/SocialFeedPostData.php",

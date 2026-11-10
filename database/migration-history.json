@@ -1,0 +1,31 @@
+{
+    "create_social_feed_connections_table": {
+        "names": [
+            "2026_06_04_000001_create_social_feed_connections_table"
+        ],
+        "sha256": [
+            "8160561ada9cff12e9bded51472153686ce0ba82f6ce67378234f78a800914f5",
+            "a8583b3e350926b7a8c3e42ff1aa0a31ea89257769d2e2bf6f026d78e5bc6255",
+            "fc9787b4a661d949820279238a3690327b974dbbc5b0484469bd364f833416ac"
+        ]
+    },
+    "create_social_feed_items_table": {
+        "names": [
+            "2026_06_04_000002_create_social_feed_items_table"
+        ],
+        "sha256": [
+            "00643f2db1401ccd3b199de2b35c5a456627fe5b9f8cf87a889b1906c4eaa4b1",
+            "7df9cf9fba4ac2f601f1855e754b57465257e22effe71456d1e4098c19888d22"
+        ]
+    },
+    "create_social_feed_oauth_states_table": {
+        "names": [
+            "2026_06_04_000003_create_social_feed_oauth_states_table"
+        ],
+        "sha256": [
+            "1287ad5569de9d723ada1027e716235f3dda6f340e32239eae4d990b15eb30fc",
+            "6144d70edbe2a73e2ee222bc1c6d815db5c35e97ef48da239aafffa2b558e6fc",
+            "621aa4cfa4e7b4818d31c731649a42a6f12216981c6b90274f677501cbbdeba8"
+        ]
+    }
+}

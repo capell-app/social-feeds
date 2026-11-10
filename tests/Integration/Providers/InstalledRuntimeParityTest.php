@@ -25,10 +25,8 @@ it('registers the optional sync schedule exactly once when enabled and never whe
         $events = array_filter($app->make(Schedule::class)->events(), static fn (Event $event): bool => is_string($event->command) && str_contains($event->command, 'capell:social-feeds:sync'));
 
         expect($events)->toHaveCount($enabled ? 1 : 0);
-    }, static function (Application $app) use ($enabled): void {
-        $app->instance('installed-runtime.scenario', $enabled ? 'sync-enabled' : 'default');
-        $app->make('config')->set('capell-social-feeds.sync_schedule_enabled', $enabled);
-    });
+        // Disabled is the default; only the enabled scenario seeds the package's config.
+    }, $enabled ? require __DIR__ . '/Fixtures/sync-enabled.php' : null);
 })->with([true, false]);
 
 it('keeps protected table registrations absent before installation', function (): void {

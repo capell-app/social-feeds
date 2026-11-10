@@ -25,7 +25,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\SocialFeeds\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "runtime": [
             "Capell\\SocialFeeds\\Providers\\SocialFeedsServiceProvider"
@@ -220,6 +222,22 @@
     },
     "marketplace": {
         "summary": "Place cached RSS-compatible social feeds in Capell pages with a provider registry and clean public rendering.",
+        "problem": "Our editors have to copy social updates onto pages by hand.",
+        "outcome": "The site has reusable feeds of recent social posts on its pages.",
+        "faq": [
+            {
+                "question": "Do page views contact the provider?",
+                "answer": "Visitors see cached posts without a live provider request during page rendering."
+            },
+            {
+                "question": "Which feed layouts are available?",
+                "answer": "Widgets support list, slideshow, carousel and paginated layouts."
+            },
+            {
+                "question": "How can editors refresh a feed?",
+                "answer": "Editors can reconnect or re-sync a feed when updates stop arriving."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.svg",

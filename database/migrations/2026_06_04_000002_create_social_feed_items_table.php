@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,9 +11,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('social_feed_items', function (Blueprint $table): void {
+        Schema::create(TableName::resolve('social_feed_items'), function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('connection_id')->constrained('social_feed_connections')->cascadeOnDelete();
+            $table->foreignId('connection_id')->constrained(TableName::resolve('social_feed_connections'))->cascadeOnDelete();
             $table->string('provider')->index();
             $table->string('external_id');
             $table->string('type')->index();
@@ -32,6 +33,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('social_feed_items');
+        Schema::dropIfExists(TableName::resolve('social_feed_items'));
     }
 };

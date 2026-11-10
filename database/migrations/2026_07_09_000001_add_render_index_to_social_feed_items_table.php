@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -14,23 +15,23 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! Schema::hasTable(self::TABLE) || Schema::hasIndex(self::TABLE, self::INDEX)) {
+        if (! Schema::hasTable(TableName::resolve(self::TABLE)) || Schema::hasIndex(TableName::resolve(self::TABLE), TableName::namedIndex('social_feed_items', self::INDEX))) {
             return;
         }
 
-        Schema::table(self::TABLE, function (Blueprint $table): void {
-            $table->index(['connection_id', 'published_at'], self::INDEX);
+        Schema::table(TableName::resolve(self::TABLE), function (Blueprint $table): void {
+            $table->index(['connection_id', 'published_at'], TableName::namedIndex('social_feed_items', self::INDEX));
         });
     }
 
     public function down(): void
     {
-        if (! Schema::hasTable(self::TABLE) || ! Schema::hasIndex(self::TABLE, self::INDEX)) {
+        if (! Schema::hasTable(TableName::resolve(self::TABLE)) || ! Schema::hasIndex(TableName::resolve(self::TABLE), TableName::namedIndex('social_feed_items', self::INDEX))) {
             return;
         }
 
-        Schema::table(self::TABLE, function (Blueprint $table): void {
-            $table->dropIndex(self::INDEX);
+        Schema::table(TableName::resolve(self::TABLE), function (Blueprint $table): void {
+            $table->dropIndex(TableName::namedIndex('social_feed_items', self::INDEX));
         });
     }
 };
