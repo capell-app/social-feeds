@@ -38,7 +38,6 @@ final class SeedSocialFeedsScreenshotFixtureAction
     {
         self::assertDisposableScreenshotEnvironment();
 
-        require_once (str_contains(__DIR__, '/vendor/capell-app/') ? dirname(__DIR__, 5) : dirname(__DIR__, 4)) . '/scripts/screenshots/FixtureState.php';
         FixtureState::boot();
 
         $siteId = DB::table(TableName::resolve('sites'))->orderBy('id')->value('id');
@@ -92,8 +91,7 @@ final class SeedSocialFeedsScreenshotFixtureAction
                 && is_string($basePath)
                 && is_string($appPath)
                 && $basePath === $appPath
-                && ($basePath === realpath((str_contains(__DIR__, '/vendor/capell-app/') ? dirname(__DIR__, 5) : dirname(__DIR__, 4)) . '/vendor/orchestra/testbench-core/laravel')
-                    || str_starts_with($basePath, (str_contains(__DIR__, '/vendor/capell-app/') ? dirname(__DIR__, 5) : dirname(__DIR__, 4)) . '/tmp/testbench-skeletons/')),
+                && class_exists(FixtureState::class) && FixtureState::isDisposableApplication($basePath),
             RuntimeException::class,
             'Social Feeds screenshot fixtures require the explicit disposable local screenshot environment.',
         );

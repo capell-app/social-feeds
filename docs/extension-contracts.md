@@ -1,7 +1,5 @@
 # Extension and action examples
 
-<!-- Maintained by scripts/generate-package-readmes.php -->
-
 Use the action functions with records and Data objects supplied by your application.
 They pass each argument to the package operation and return its result.
 
@@ -119,6 +117,98 @@ function registerSocialFeedProviderProviderAdapter(\Capell\SocialFeeds\Contracts
     app()->bind(SocialFeedProviderProviderAdapter::class, static fn (): SocialFeedProviderProviderAdapter => new SocialFeedProviderProviderAdapter($backend));
     app()->bind(\Capell\SocialFeeds\Contracts\SocialFeedProviderProvider::class, SocialFeedProviderProviderAdapter::class);
     app()->tag([SocialFeedProviderProviderAdapter::class], \Capell\SocialFeeds\Contracts\SocialFeedProviderProvider::TAG);
+}
+```
+
+## Contract `Capell\SocialFeeds\Contracts\RefreshesSocialFeedCredentials`
+
+A provider whose access token expires can also implement this contract. Capell never binds it: before each sync it checks whether the provider object implements it, asks when the saved token expires, and renews it once the token is inside the renewal window or the expiry is unknown. A provider that does not implement it is synced as it is. When your provider refuses the token, throw `SocialFeedReconnectRequiredException` so the connection is marked as needing a reconnect.
+
+Register the provider through a `SocialFeedProviderProvider`, which the package discovers by its tag. Call the registration function from a service provider's `register()` method: the tag is read once, when the provider registry is first resolved, so a later registration is ignored.
+
+<!-- example: contract Capell\SocialFeeds\Contracts\RefreshesSocialFeedCredentials -->
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\CapellExamples\SocialFeeds;
+
+final class ExpiringTokenProvider implements \Capell\SocialFeeds\Contracts\SocialFeedProvider, \Capell\SocialFeeds\Contracts\RefreshesSocialFeedCredentials
+{
+    #[\Override]
+    public function key(): string
+    {
+        return 'example-network';
+    }
+
+    #[\Override]
+    public function label(): string
+    {
+        return 'Example network';
+    }
+
+    #[\Override]
+    public function authStrategy(): \Capell\SocialFeeds\Enums\SocialAuthStrategy
+    {
+        return \Capell\SocialFeeds\Enums\SocialAuthStrategy::OAuth2;
+    }
+
+    #[\Override]
+    public function credentialSchema(): array
+    {
+        return ['access_token' => ['type' => 'password', 'required' => true]];
+    }
+
+    #[\Override]
+    public function fetch(\Capell\SocialFeeds\Models\SocialFeedConnection $connection, int $limit): array
+    {
+        // Return one SocialFeedPostData per post, newest first, for up to $limit posts.
+        return [];
+    }
+
+    #[\Override]
+    public function credentialsExpireAt(\Capell\SocialFeeds\Models\SocialFeedConnection $connection): ?\Carbon\CarbonImmutable
+    {
+        $expiresAt = $connection->credentials['expires_at'] ?? null;
+
+        return is_string($expiresAt) && $expiresAt !== '' ? \Carbon\CarbonImmutable::parse($expiresAt) : null;
+    }
+
+    #[\Override]
+    public function refreshCredentials(\Capell\SocialFeeds\Models\SocialFeedConnection $connection): array
+    {
+        $credentials = $connection->credentials ?? [];
+        $response = \Illuminate\Support\Facades\Http::asForm()->post('https://api.example.test/token/refresh', [
+            'access_token' => $credentials['access_token'] ?? '',
+        ]);
+
+        if ($response->status() === 401) {
+            throw new \Capell\SocialFeeds\Exceptions\SocialFeedReconnectRequiredException('The network rejected the saved token.');
+        }
+
+        // Return the complete replacement credentials, including the new expiry.
+        return [
+            ...$credentials,
+            'access_token' => $response->throw()->json('access_token'),
+            'expires_at' => \Carbon\CarbonImmutable::now()->addSeconds((int) $response->json('expires_in'))->toIso8601String(),
+        ];
+    }
+}
+
+final class ExampleProviders implements \Capell\SocialFeeds\Contracts\SocialFeedProviderProvider
+{
+    #[\Override]
+    public function registerProviders(\Capell\SocialFeeds\Support\SocialFeedProviderRegistry $registry): void
+    {
+        $registry->register(new ExpiringTokenProvider);
+    }
+}
+
+function registerExampleProviders(): void
+{
+    app()->tag([ExampleProviders::class], \Capell\SocialFeeds\Contracts\SocialFeedProviderProvider::TAG);
 }
 ```
 

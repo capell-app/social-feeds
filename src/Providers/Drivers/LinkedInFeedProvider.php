@@ -13,6 +13,6 @@ final class LinkedInFeedProvider extends AbstractConfiguredProvider
 
     public function label(): string
     {
-        return 'LinkedIn';
+        return 'LinkedIn (RSS address)';
     }
 }

@@ -13,6 +13,6 @@ final class FacebookFeedProvider extends AbstractConfiguredProvider
 
     public function label(): string
     {
-        return 'Facebook';
+        return 'Facebook (RSS address)';
     }
 }

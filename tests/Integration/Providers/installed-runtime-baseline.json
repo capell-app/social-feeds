@@ -4,8 +4,8 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "2f4be97a6082760ef8f342ad3634346f625b78c3",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
@@ -80,10 +80,12 @@
                         "http_connect_timeout": 3,
                         "http_timeout": 10,
                         "max_limit": 48,
+                        "max_response_bytes": 2097152,
                         "render_cache_ttl_seconds": 60,
                         "retention_items": 200,
                         "stale_sync_minutes": 180,
-                        "sync_schedule_enabled": false
+                        "sync_schedule_enabled": false,
+                        "token_refresh_days": "<secret>"
                     }
                 },
                 "config-keys": [
@@ -98,10 +100,12 @@
                     "capell-social-feeds.http_connect_timeout",
                     "capell-social-feeds.http_timeout",
                     "capell-social-feeds.max_limit",
+                    "capell-social-feeds.max_response_bytes",
                     "capell-social-feeds.render_cache_ttl_seconds",
                     "capell-social-feeds.retention_items",
                     "capell-social-feeds.stale_sync_minutes",
-                    "capell-social-feeds.sync_schedule_enabled"
+                    "capell-social-feeds.sync_schedule_enabled",
+                    "capell-social-feeds.token_refresh_days"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -809,10 +813,12 @@
                         "http_connect_timeout": 3,
                         "http_timeout": 10,
                         "max_limit": 48,
+                        "max_response_bytes": 2097152,
                         "render_cache_ttl_seconds": 60,
                         "retention_items": 200,
                         "stale_sync_minutes": 180,
-                        "sync_schedule_enabled": false
+                        "sync_schedule_enabled": false,
+                        "token_refresh_days": "<secret>"
                     }
                 },
                 "config-keys": [
@@ -827,10 +833,12 @@
                     "capell-social-feeds.http_connect_timeout",
                     "capell-social-feeds.http_timeout",
                     "capell-social-feeds.max_limit",
+                    "capell-social-feeds.max_response_bytes",
                     "capell-social-feeds.render_cache_ttl_seconds",
                     "capell-social-feeds.retention_items",
                     "capell-social-feeds.stale_sync_minutes",
-                    "capell-social-feeds.sync_schedule_enabled"
+                    "capell-social-feeds.sync_schedule_enabled",
+                    "capell-social-feeds.token_refresh_days"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -1359,8 +1367,8 @@
         },
         "sync-enabled": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "5a977b1c33424ed00ca1b4a6f2fcbdc27db86d80",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
@@ -1435,10 +1443,12 @@
                         "http_connect_timeout": 3,
                         "http_timeout": 10,
                         "max_limit": 48,
+                        "max_response_bytes": 2097152,
                         "render_cache_ttl_seconds": 60,
                         "retention_items": 200,
                         "stale_sync_minutes": 180,
-                        "sync_schedule_enabled": false
+                        "sync_schedule_enabled": false,
+                        "token_refresh_days": "<secret>"
                     }
                 },
                 "config-keys": [
@@ -1452,9 +1462,11 @@
                     "capell-social-feeds.http_connect_timeout",
                     "capell-social-feeds.http_timeout",
                     "capell-social-feeds.max_limit",
+                    "capell-social-feeds.max_response_bytes",
                     "capell-social-feeds.render_cache_ttl_seconds",
                     "capell-social-feeds.retention_items",
-                    "capell-social-feeds.stale_sync_minutes"
+                    "capell-social-feeds.stale_sync_minutes",
+                    "capell-social-feeds.token_refresh_days"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -2171,10 +2183,12 @@
                         "http_connect_timeout": 3,
                         "http_timeout": 10,
                         "max_limit": 48,
+                        "max_response_bytes": 2097152,
                         "render_cache_ttl_seconds": 60,
                         "retention_items": 200,
                         "stale_sync_minutes": 180,
-                        "sync_schedule_enabled": false
+                        "sync_schedule_enabled": false,
+                        "token_refresh_days": "<secret>"
                     }
                 },
                 "config-keys": [
@@ -2188,9 +2202,11 @@
                     "capell-social-feeds.http_connect_timeout",
                     "capell-social-feeds.http_timeout",
                     "capell-social-feeds.max_limit",
+                    "capell-social-feeds.max_response_bytes",
                     "capell-social-feeds.render_cache_ttl_seconds",
                     "capell-social-feeds.retention_items",
-                    "capell-social-feeds.stale_sync_minutes"
+                    "capell-social-feeds.stale_sync_minutes",
+                    "capell-social-feeds.token_refresh_days"
                 ],
                 "config-values": {
                     "app.providers": [

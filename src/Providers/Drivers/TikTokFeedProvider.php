@@ -13,6 +13,6 @@ final class TikTokFeedProvider extends AbstractConfiguredProvider
 
     public function label(): string
     {
-        return 'TikTok';
+        return 'TikTok (RSS address)';
     }
 }

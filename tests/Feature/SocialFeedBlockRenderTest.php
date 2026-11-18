@@ -240,7 +240,7 @@ it('derives social feed media alt text when captions are hidden', function (): v
 
     $html = view('capell-social-feeds::blocks.social-feed', ['feed' => $renderData])->render();
 
-    expect($html)->toContain('alt="Image-focused launch"')
+    expect($html)->toContain('aria-label="Image-focused launch"')
         ->and($html)->not->toContain('capell-social-feed__caption');
 });
 
@@ -268,5 +268,5 @@ it('keeps social feed media decorative when configured', function (): void {
 
     $html = view('capell-social-feeds::blocks.social-feed', ['feed' => $renderData])->render();
 
-    expect($html)->toContain('alt=""');
+    expect($html)->not->toContain('aria-label=');
 });

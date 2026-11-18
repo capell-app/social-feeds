@@ -7,6 +7,7 @@ namespace Capell\SocialFeeds\Actions;
 use Capell\SocialFeeds\Data\SocialFeedPostData;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
+use Capell\SocialFeeds\Support\SocialFeedUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -30,11 +31,11 @@ final class UpsertSocialFeedItemsAction
                 'external_id' => $post->externalId,
                 'type' => $post->type->value,
                 'text' => $post->text,
-                'permalink' => $this->safePermalink($post->permalink),
-                'media_url' => $post->mediaUrl,
-                'thumbnail_url' => $post->thumbnailUrl,
+                'permalink' => SocialFeedUrl::safe($post->permalink),
+                'media_url' => SocialFeedUrl::safe($post->mediaUrl),
+                'thumbnail_url' => SocialFeedUrl::safe($post->thumbnailUrl),
                 'author_name' => $post->authorName,
-                'author_avatar_url' => $post->authorAvatarUrl,
+                'author_avatar_url' => SocialFeedUrl::safe($post->authorAvatarUrl),
                 'raw' => $post->raw === [] ? null : json_encode($post->raw, JSON_THROW_ON_ERROR),
                 'published_at' => $post->publishedAt,
                 'created_at' => $now,
@@ -55,6 +56,10 @@ final class UpsertSocialFeedItemsAction
 
         $this->prune($connection);
 
+        InvalidateSocialFeedRenderCacheAction::run($connection->site_id);
+        // A render racing the transaction can repopulate from the old committed rows.
+        $connection->getConnection()->afterCommit(static fn () => InvalidateSocialFeedRenderCacheAction::run($connection->site_id));
+
         return count($rows);
     }
 
@@ -72,16 +77,5 @@ final class UpsertSocialFeedItemsAction
         $connection->items()
             ->when($keptIds->isNotEmpty(), static fn (Builder $query): Builder => $query->whereNotIn('id', $keptIds->all()))
             ->delete();
-    }
-
-    private function safePermalink(?string $permalink): ?string
-    {
-        if ($permalink === null || $permalink === '') {
-            return null;
-        }
-
-        return in_array(parse_url($permalink, PHP_URL_SCHEME), ['http', 'https'], true)
-            ? $permalink
-            : null;
     }
 }

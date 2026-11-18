@@ -1,6 +1,6 @@
 {
     "name": "capell-app/social-feeds",
-    "description": "Premium social feed widgets for Capell with cached rendering, extensible providers, and configurable list, slideshow, carousel, and paginated layouts.",
+    "description": "Show recent Bluesky, YouTube, Instagram and RSS or Atom posts on Capell pages as a list, slideshow, carousel or paginated set.",
     "type": "library",
     "license": "proprietary",
     "autoload": {

@@ -25,16 +25,26 @@ final class SyncSocialFeedsCommand extends Command
 
     public function handle(): int
     {
-        $syncedItems = SyncSocialFeedConnectionsAction::run(
+        $summary = SyncSocialFeedConnectionsAction::run(
             connectionId: $this->integerOption('connection-id'),
             limit: $this->integerOption('limit'),
         );
 
         $this->components->info((string) trans_choice(
             'capell-social-feeds::package.commands.sync.completed',
-            $syncedItems,
-            ['count' => $syncedItems],
+            $summary->items,
+            ['count' => $summary->items],
         ));
+
+        if ($summary->hasFailures()) {
+            $this->components->error((string) trans_choice(
+                'capell-social-feeds::package.commands.sync.failed',
+                $summary->failed,
+                ['count' => $summary->failed],
+            ));
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

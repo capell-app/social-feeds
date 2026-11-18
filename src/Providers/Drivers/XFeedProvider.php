@@ -13,6 +13,6 @@ final class XFeedProvider extends AbstractConfiguredProvider
 
     public function label(): string
     {
-        return 'X';
+        return 'X (RSS address)';
     }
 }

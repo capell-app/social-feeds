@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
 use Capell\Admin\Filament\Pages\SettingsPage;
+use Capell\Core\Contracts\Security\ResolvesHostAddresses;
 use Capell\Core\Models\Site;
-use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\ListSocialFeedConnections;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
@@ -188,7 +188,7 @@ function socialFeedsPolicyPermission(string $ability, string $subject): string
 
 it('displays the translated connection key helper', function (): void {
     expect(resolve(Translator::class)->has('capell-social-feeds::package.fields.handle_help'))->toBeTrue();
-    $fields = SocialFeedConnectionResource::form(Schema::make(new SettingsPage))->getFlatFields();
+    $fields = SocialFeedConnectionResource::form(Schema::make(new SettingsPage)->state(['provider' => 'bluesky']))->getFlatFields(withHidden: true);
 
     expect($fields)->toHaveKey('credentials.handle');
     $field = $fields['credentials.handle'];
@@ -205,13 +205,13 @@ it('reports failed sync and recovers through the real table after correcting the
         socialFeedsPolicyPermission('view_any', 'SocialFeedConnection'),
         socialFeedsPolicyPermission('update', 'SocialFeedConnection'),
     ]));
-    app()->instance(SocialFeedHostResolver::class, new StaticSocialFeedHostResolver([
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver([
         'example.test' => ['93.184.216.34'],
     ]));
     Http::preventStrayRequests();
     Http::fake(['https://example.test/feed.xml' => Http::response('<rss version="2.0"><channel><item><guid>recovered</guid><title>Recovered</title></item></channel></rss>')]);
     $connection = SocialFeedConnection::query()->create([
-        'site_id' => 10, 'provider' => 'bluesky', 'name' => 'Repairable', 'status' => 'connected', 'credentials' => [],
+        'site_id' => 10, 'provider' => 'x', 'name' => 'Repairable', 'status' => 'connected', 'credentials' => [],
     ]);
 
     $component = Livewire::test(ListSocialFeedConnections::class)
@@ -237,7 +237,7 @@ it('keeps healthy empty feeds successful and inactive connections protected', fu
         socialFeedsPolicyPermission('view_any', 'SocialFeedConnection'),
         socialFeedsPolicyPermission('update', 'SocialFeedConnection'),
     ]));
-    app()->instance(SocialFeedHostResolver::class, new StaticSocialFeedHostResolver(['example.test' => ['93.184.216.34']]));
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver(['example.test' => ['93.184.216.34']]));
     Http::fake(['*' => Http::response('<rss version="2.0"><channel><title>Empty</title></channel></rss>')]);
     $connection = SocialFeedConnection::query()->create([
         'site_id' => 10, 'provider' => 'rss', 'name' => 'Empty', 'status' => $status,

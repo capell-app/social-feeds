@@ -27,12 +27,13 @@
                             href="{{ $item->permalink ?? $item->mediaUrl }}"
                             rel="noopener noreferrer"
                             target="_blank"
+                            @if ($feed->config->mediaAltText($item) !== '')
+                                aria-label="{{ $feed->config->mediaAltText($item) }}"
+                            @endif
                         >
-                            <img
-                                src="{{ $item->thumbnailUrl ?? $item->mediaUrl }}"
-                                alt="{{ $feed->config->mediaAltText($item) }}"
-                                loading="lazy"
-                            />
+                            <span class="capell-social-feed__media-placeholder">
+                                {{ __('capell-social-feeds::package.external_media_placeholder') }}
+                            </span>
                         </a>
                     @endif
 
@@ -68,5 +69,16 @@
                 </article>
             @endforeach
         </div>
+    @endif
+
+    @if (($agentIsland ?? null) !== null)
+        <script
+            type="application/json"
+            id="{{ $agentIsland->id }}"
+        >{!! json_encode($agentIsland->island, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+        <script
+            type="application/json"
+            data-capell-agent-tools
+        >{!! json_encode($agentIsland->manifest, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     @endif
 </section>

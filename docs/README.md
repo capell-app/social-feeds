@@ -4,11 +4,11 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 ## Documents
 
-| Document                                | Use                                                                                 |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Admin Guide](admin-guide.md)           | Connect social providers and manage feed visibility.                                |
-| [Overview](overview.md)                 | Operator workflow, provider status, public rendering boundary, and screenshot plan. |
-| [Screenshot contract](screenshots.json) | Marketplace/frontend captures required for package publication.                     |
+| Document                        | Use                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| [Admin Guide](admin-guide.md)   | Connect social providers and manage feed visibility.                                |
+| [Overview](overview.md)         | Operator workflow, provider status, public rendering boundary, and screenshot plan. |
+| [Screenshots](screenshots.json) | Marketplace/frontend captures required for package publication.                     |
 
 ## Related Packages
 

@@ -43,6 +43,7 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
             $check->storageTablesCheck(),
             $check->frontendWidgetCheck(),
             $check->staleSyncCheck(),
+            $check->failingConnectionsCheck(),
         ]);
     }
 
@@ -119,6 +120,35 @@ final class SocialFeedsHealthCheck implements ChecksExtensionHealth
                 ? null
                 : 'Run capell:social-feeds:sync --all and confirm the scheduler or queue process is healthy.',
             id: 'legacy.social.feeds.stale.syncs',
+        );
+    }
+
+    public function failingConnectionsCheck(): DoctorCheckResultData
+    {
+        if (! Schema::hasTable(TableName::resolve('social_feed_connections'))) {
+            return new DoctorCheckResultData(
+                label: 'Social Feeds: connections working',
+                passed: true,
+                message: 'Social Feeds connections cannot be checked until the connections table exists.',
+                id: 'legacy.social.feeds.failing.connections',
+            );
+        }
+
+        $failing = SocialFeedConnection::query()
+            ->where('status', SocialFeedConnectionStatus::Error->value)
+            ->get();
+        $reconnect = $failing->filter(static fn (SocialFeedConnection $connection): bool => $connection->needsReconnect())->count();
+
+        return new DoctorCheckResultData(
+            label: 'Social Feeds: connections working',
+            passed: $failing->isEmpty(),
+            message: $failing->isEmpty()
+                ? 'No Social Feed connection is failing.'
+                : sprintf('%d Social Feed connection(s) failed their last sync, %d of them need reconnecting.', $failing->count(), $reconnect),
+            remediation: $failing->isEmpty()
+                ? null
+                : 'Open Growth > Social feed connections, fix the credentials or address of each connection with an error, then choose Retry failed sync.',
+            id: 'legacy.social.feeds.failing.connections',
         );
     }
 

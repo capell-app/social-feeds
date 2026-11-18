@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Filament\Resources\SocialFeedItems;
 
 use BackedEnum;
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
+use Capell\SocialFeeds\Actions\HideSocialFeedItemAction;
+use Capell\SocialFeeds\Actions\PinSocialFeedItemAction;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\Pages\ListSocialFeedItems;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 final class SocialFeedItemResource extends Resource
@@ -47,7 +53,14 @@ final class SocialFeedItemResource extends Resource
             TextColumn::make('text')->label(__('capell-social-feeds::package.fields.text'))->limit(96)->searchable(),
             TextColumn::make('author_name')->label(__('capell-social-feeds::package.fields.author'))->searchable()->toggleable(),
             TextColumn::make('published_at')->label(__('capell-social-feeds::package.fields.published_at'))->dateTime()->sortable(),
+            IconColumn::make('pinned_at')->label(__('capell-social-feeds::package.fields.pinned'))->boolean()
+                ->state(static fn (SocialFeedItem $record): bool => $record->pinned_at !== null)->sortable(),
+            IconColumn::make('hidden_at')->label(__('capell-social-feeds::package.fields.hidden'))->boolean()
+                ->state(static fn (SocialFeedItem $record): bool => $record->hidden_at !== null)->sortable(),
             TextColumn::make('permalink')->label(__('capell-social-feeds::package.fields.permalink'))->limit(56)->copyable()->toggleable(),
+        ])->recordActions([
+            self::toggleAction('pin', 'pinned_at', 'heroicon-o-bookmark', static fn (SocialFeedItem $record, bool $on): SocialFeedItem => PinSocialFeedItemAction::run($record, $on)),
+            self::toggleAction('hide', 'hidden_at', 'heroicon-o-eye-slash', static fn (SocialFeedItem $record, bool $on): SocialFeedItem => HideSocialFeedItemAction::run($record, $on)),
         ]);
     }
 
@@ -66,9 +79,9 @@ final class SocialFeedItemResource extends Resource
     }
 
     #[Override]
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return __('capell-admin::navigation.group_growth');
+        return NavigationGroupEnum::Marketing;
     }
 
     #[Override]
@@ -92,5 +105,22 @@ final class SocialFeedItemResource extends Resource
         return [
             'index' => ListSocialFeedItems::route('/'),
         ];
+    }
+
+    /**
+     * One button that switches a moderation flag on or off, labelled for the state the post is in.
+     *
+     * @param  callable(SocialFeedItem, bool): SocialFeedItem  $apply
+     */
+    private static function toggleAction(string $name, string $column, string $icon, callable $apply): Action
+    {
+        return Action::make($name)
+            ->label(static fn (SocialFeedItem $record): string => __('capell-social-feeds::package.actions.' . ($record->{$column} === null ? $name : 'un' . $name)))
+            ->icon($icon)
+            ->authorize('update')
+            ->action(static function (SocialFeedItem $record) use ($apply, $column): void {
+                Gate::authorize('update', $record);
+                $apply($record, $record->{$column} === null);
+            });
     }
 }

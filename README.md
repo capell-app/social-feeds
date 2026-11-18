@@ -2,22 +2,16 @@
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+Visitors to your site see your latest Bluesky posts, YouTube uploads or Instagram posts on the page, without an editor copying them across. Any other site that lists its latest posts at a web address works too. They appear as a list, slideshow, carousel or paginated set.
 
-Social Feeds adds provider-backed feed connections, scheduled item synchronisation, and cached public widgets with list, slideshow, carousel, and paginated layouts.
+Bluesky needs only the account's handle, YouTube a channel ID and an API key, and Instagram a long-lived access token from a professional account. For other sites an editor pastes the web address into a connection. A connection belongs to one site, and one without a site never shows on a page. A button on each connection gets the latest posts, and an hourly fetch stays off until a developer turns it on. The Instagram token lapses after 60 days, and a fetch renews it only in its last 14. A post stays on the page after its source removes it, until 200 newer posts replace it.
+
+Visitors read the saved copy, and their browsers never contact the source for the text. A photo or video shows as a link to the original site, and nothing loads from there until someone clicks. Editors can pin or hide a post and block words. Add the block to a page, choose the layout and how many to show, and visitors see your newest posts there.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/social-feeds`.
-
-Admins manage feed connections and synchronised items, then place the social-feed widget on a page. Visitors see cached posts without a live provider request during page rendering.
-
-## Who It Is For
-
-**For developers:** The provider registry and typed feed data separate network retrieval from synchronisation and public rendering.
-
-**For teams:** Editors can reuse recent social posts on site pages and reconnect or re-sync a feed when updates stop arriving.
 
 ## Quick Start
 
@@ -25,6 +19,10 @@ Admins manage feed connections and synchronised items, then place the social-fee
 2. For Editors: Permission to manage Social feed connections, an RSS or Atom URL, and a page supporting the Social feed block.
 3. Open `/admin/social-feeds/connections`. Create a connection using the feed URL and run Sync now. Add its Social feed block to a draft page and preview it.
 4. Check the result: The connection has cached items and the preview renders those posts without fetching the provider during page rendering. Next: Check the sync schedule and publish the page explicitly when ready.
+
+## For Developers
+
+The provider registry and typed feed data separate network retrieval from synchronisation and public rendering.
 
 ## Configure
 
@@ -57,7 +55,7 @@ Admins manage feed connections and synchronised items, then place the social-fee
 - Required packages: `capell-app/admin`, `capell-app/block-library`, `capell-app/core`, `capell-app/frontend`.
 - Admin navigation: declares `admin-resource: SocialFeedConnectionResourceContribution`, `admin-resource: SocialFeedItemResourceContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: none declared.
-- Permissions: `View:SocialFeedConnection`, `Create:SocialFeedConnection`, `Update:SocialFeedConnection`, `Delete:SocialFeedConnection`, `View:SocialFeedItem`; access also governed by package policies: `AbstractSocialFeedsResourcePolicy`, `SocialFeedConnectionPolicy`, `SocialFeedItemPolicy`.
+- Permissions: `View:SocialFeedConnection`, `Create:SocialFeedConnection`, `Update:SocialFeedConnection`, `Delete:SocialFeedConnection`, `View:SocialFeedItem`, `Update:SocialFeedItem`; access also governed by package policies: `AbstractSocialFeedsResourcePolicy`, `SocialFeedConnectionPolicy`, `SocialFeedItemPolicy`.
 - Public routes: none declared.
 - Database changes: package migrations are declared.
 - Config: `config/capell-social-feeds.php`.

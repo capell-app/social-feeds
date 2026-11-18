@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Tests\Fixtures;
 
-use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
+use Capell\Core\Contracts\Security\ResolvesHostAddresses;
 
-final readonly class StaticSocialFeedHostResolver implements SocialFeedHostResolver
+final readonly class StaticSocialFeedHostResolver implements ResolvesHostAddresses
 {
     /**
      * @param  array<string, list<string>>  $addresses

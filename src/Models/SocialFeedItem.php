@@ -25,6 +25,8 @@ use Override;
  * @property string|null $author_name
  * @property string|null $author_avatar_url
  * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $hidden_at
+ * @property CarbonImmutable|null $pinned_at
  */
 final class SocialFeedItem extends Model
 {
@@ -54,6 +56,8 @@ final class SocialFeedItem extends Model
         return [
             'raw' => 'array',
             'published_at' => 'immutable_datetime',
+            'hidden_at' => 'immutable_datetime',
+            'pinned_at' => 'immutable_datetime',
         ];
     }
 }

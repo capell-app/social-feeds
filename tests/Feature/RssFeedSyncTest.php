@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Contracts\Security\ResolvesHostAddresses;
 use Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction;
 use Capell\SocialFeeds\Actions\UpsertSocialFeedItemsAction;
-use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
 use Capell\SocialFeeds\Data\SocialFeedPostData;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Enums\SocialFeedItemType;
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Http;
 uses(TestCase::class);
 
 beforeEach(function (): void {
-    app()->instance(SocialFeedHostResolver::class, new StaticSocialFeedHostResolver([
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver([
         'example.test' => ['93.184.216.34'],
         'youtube.test' => ['93.184.216.34'],
     ]));
@@ -229,6 +229,83 @@ it('blocks rss feed urls that target private hosts', function (): void {
     Http::assertNothingSent();
 });
 
+it('refuses an rss feed whose host resolves to a loopback or metadata address before sending anything', function (string $address): void {
+    Http::fake();
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver(['feeds.example.test' => [$address]]));
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Rebound Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://feeds.example.test/feed.xml'],
+    ]);
+
+    expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(0)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
+        ->and($connection->last_sync_error)->toContain('host is not allowed');
+
+    Http::assertNothingSent();
+})->with(['loopback' => '127.0.0.1', 'cloud metadata' => '169.254.169.254']);
+
+it('fetches an rss feed whose host resolves to a public address on its own port', function (): void {
+    /** @var array<string, mixed>|null $requestOptions */
+    $requestOptions = null;
+    Http::fake(function (Request $request, array $options) use (&$requestOptions): PromiseInterface {
+        $requestOptions = $options;
+
+        return Http::response('<rss version="2.0"><channel><item><guid>public-post</guid><title>Public post</title></item></channel></rss>', 200, ['Content-Type' => 'application/rss+xml']);
+    });
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver(['feeds.example.test' => ['93.184.216.34']]));
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Public Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://feeds.example.test:8443/feed.xml'],
+    ]);
+
+    expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(1)
+        ->and(data_get($requestOptions, 'curl.' . CURLOPT_RESOLVE))->toBe(['feeds.example.test:8443:93.184.216.34'])
+        ->and(data_get($requestOptions, 'proxy'))->toBe('');
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://feeds.example.test:8443/feed.xml');
+});
+
+it('refuses an rss feed url that carries credentials before sending anything', function (): void {
+    Http::fake();
+    app()->instance(ResolvesHostAddresses::class, new StaticSocialFeedHostResolver(['feeds.example.test' => ['93.184.216.34']]));
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Credentialed Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://reader:secret@feeds.example.test/feed.xml'],
+    ]);
+
+    expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(0)
+        ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error);
+
+    Http::assertNothingSent();
+});
+
+it('fetches a private rss feed only when private feed urls are explicitly allowed', function (): void {
+    config()->set('capell-social-feeds.allow_private_feed_urls', true);
+    Http::fake([
+        'http://127.0.0.1/feed.xml' => Http::response('<rss version="2.0"><channel><item><guid>internal-post</guid><title>Internal post</title></item></channel></rss>', 200),
+    ]);
+
+    $connection = SocialFeedConnection::query()->create([
+        'provider' => 'rss',
+        'name' => 'Internal Updates',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'http://127.0.0.1/feed.xml'],
+    ]);
+
+    expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(1);
+
+    Http::assertSentCount(1);
+});
+
 it('syncs configured social providers through feed url credentials', function (): void {
     Http::fake([
         'https://youtube.test/channel.xml' => Http::response(<<<'XML'
@@ -246,7 +323,7 @@ it('syncs configured social providers through feed url credentials', function ()
     ]);
 
     $connection = SocialFeedConnection::query()->create([
-        'provider' => 'youtube',
+        'provider' => 'tiktok',
         'name' => 'Capell TV',
         'status' => SocialFeedConnectionStatus::Connected,
         'credentials' => ['feed_url' => 'https://youtube.test/channel.xml'],
@@ -256,12 +333,12 @@ it('syncs configured social providers through feed url credentials', function ()
 
     expect($synced)->toBe(1)
         ->and($connection->refresh()->last_sync_error)->toBeNull()
-        ->and(SocialFeedItem::query()->where('provider', 'youtube')->where('external_id', 'video-1')->exists())->toBeTrue();
+        ->and(SocialFeedItem::query()->where('provider', 'tiktok')->where('external_id', 'video-1')->exists())->toBeTrue();
 });
 
 it('marks configured social providers as errored when feed url is missing', function (): void {
     $connection = SocialFeedConnection::query()->create([
-        'provider' => 'bluesky',
+        'provider' => 'x',
         'name' => 'Capell Social',
         'status' => SocialFeedConnectionStatus::Connected,
         'credentials' => [],

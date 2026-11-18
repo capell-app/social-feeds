@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Premium social feed widgets for Capell with cached public rendering, provider extensibility, and configurable list, slideshow, carousel, and paginated layouts.",
+    "description": "Shows recent posts from Bluesky, YouTube, Instagram or an RSS or Atom address on a page as a list, slideshow, carousel or paginated set.",
     "product": {
         "tier": "premium",
         "bundle": "marketing-growth",
@@ -81,7 +81,8 @@
                 "2026_06_04_000002_create_social_feed_items_table",
                 "2026_06_04_000003_create_social_feed_oauth_states_table",
                 "2026_07_09_000001_add_render_index_to_social_feed_items_table",
-                "2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds"
+                "2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds",
+                "2026_11_15_000001_add_moderation_to_social_feeds"
             ]
         }
     ],
@@ -112,19 +113,51 @@
         "Create:SocialFeedConnection",
         "Update:SocialFeedConnection",
         "Delete:SocialFeedConnection",
-        "View:SocialFeedItem"
+        "View:SocialFeedItem",
+        "Update:SocialFeedItem"
     ],
-    "capabilities": [
-        "social-feeds",
-        "social-feeds-admin",
-        "social-feeds-console",
-        "social-feeds-frontend",
-        "social-feed-provider-registry",
-        "social-feed-cached-rendering",
-        "social-feed-stale-sync-health",
-        "social-feed-render-budget",
-        "social-feed-media-alt-strategy",
-        "social-feed-cached-item-retention"
+    "capabilities": ["frontend-surface"],
+    "agent_tools": [
+        {
+            "name": "socialfeeds.list",
+            "description": "List the social posts shown on this page, with each post’s text, link, author and date where the page shows them.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            },
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    "posts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "text": { "type": "string" },
+                                "permalink": {
+                                    "type": "string",
+                                    "format": "uri"
+                                },
+                                "author": { "type": "string" },
+                                "published_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    }
+                },
+                "required": ["posts"],
+                "additionalProperties": false
+            },
+            "effect": "read",
+            "binding": {
+                "type": "fragment",
+                "target": "capell-social-feed-posts"
+            }
+        }
     ],
     "security": {
         "riskTier": "sensitive",
@@ -143,6 +176,7 @@
             ],
             "hashedTokenFields": [],
             "redactedOutputClasses": [
+                "Capell\\SocialFeeds\\Actions\\NotifySocialFeedReconnectRequiredAction",
                 "Capell\\SocialFeeds\\Actions\\RedactSocialFeedSyncErrorAction",
                 "Capell\\SocialFeeds\\Actions\\SyncSocialFeedConnectionAction"
             ],
@@ -158,7 +192,8 @@
             "requiresTimeouts": true,
             "requiresSecretRedaction": true,
             "clients": [
-                "Capell\\SocialFeeds\\Providers\\Drivers\\RssFeedProvider"
+                "Capell\\SocialFeeds\\Providers\\Drivers\\RssFeedProvider",
+                "Capell\\SocialFeeds\\Support\\SocialFeedJsonClient"
             ]
         },
         "adminSurface": {
@@ -168,7 +203,8 @@
                 "Create:SocialFeedConnection",
                 "Update:SocialFeedConnection",
                 "Delete:SocialFeedConnection",
-                "View:SocialFeedItem"
+                "View:SocialFeedItem",
+                "Update:SocialFeedItem"
             ]
         }
     },
@@ -221,43 +257,48 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Place cached RSS-compatible social feeds in Capell pages with a provider registry and clean public rendering.",
-        "problem": "Our editors have to copy social updates onto pages by hand.",
-        "outcome": "The site has reusable feeds of recent social posts on its pages.",
+        "summary": "Your latest Bluesky, YouTube and Instagram posts, or those of any site that lists them at a web address, show on your pages in the layout you pick.",
+        "description": "Bring your Bluesky, YouTube and Instagram posts onto your pages, or posts from any site that lists them at a web address. Add a connection, fetch the posts from the admin or on a schedule, and place a block on a page with the layout, post count and details you want. Pages show saved copies, and access to connections follows each person's assigned sites.",
+        "problem": "I keep copying our latest Bluesky, YouTube and Instagram posts onto the site by hand.",
+        "outcome": "Pages show your latest Bluesky, YouTube and Instagram posts, or another site's, in the layout editors pick.",
         "faq": [
             {
-                "question": "Do page views contact the provider?",
-                "answer": "Visitors see cached posts without a live provider request during page rendering."
+                "question": "What do I need to connect Bluesky, YouTube or Instagram?",
+                "answer": "Bluesky needs only the account's handle. YouTube needs a channel ID and an API key. Instagram needs a long-lived access token from a professional account, which a fetch in the 14 days before it expires renews, and it lapses if no fetch runs in that time."
             },
             {
-                "question": "Which feed layouts are available?",
-                "answer": "Widgets support list, slideshow, carousel and paginated layouts."
+                "question": "Do my visitors' browsers contact the social network?",
+                "answer": "Not for the text, because visitors read the saved copy. A photo or video shows as a link to the original site, and nothing loads from there until someone clicks."
             },
             {
-                "question": "How can editors refresh a feed?",
-                "answer": "Editors can reconnect or re-sync a feed when updates stop arriving."
+                "question": "Are new posts fetched automatically?",
+                "answer": "A button on each connection gets the latest posts. An hourly fetch stays off until a developer turns it on."
+            },
+            {
+                "question": "What happens when a post is removed at its source?",
+                "answer": "It stays on your page, because a fetch never removes a post that its source has removed. Each connection keeps its newest 200 saved posts, and an editor can hide any post."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.svg",
-                "alt": "Social Feeds extension marketplace card.",
-                "caption": "Social Feeds extension preview for Marketplace cards."
+                "alt": "Social Feeds listing card with three numbered steps beside two small admin windows",
+                "caption": "Listing artwork for the package, not a working screen."
             },
             {
                 "path": "docs/screenshots/social-feed-carousel-widget.png",
-                "alt": "Social Feeds public carousel widget rendered with seeded cached RSS posts.",
-                "caption": "Route-backed carousel widget with cached feed items"
+                "alt": "Five post cards from one source, each with a short text, a date and a source link, in a grid of three and two",
+                "caption": "Posts from a connection shown on a page as a set of cards."
             },
             {
                 "path": "docs/screenshots/social-feed-rss-sync.png",
-                "alt": "Social Feeds RSS sync state showing cached feed item records ready for public rendering.",
-                "caption": "Cached RSS sync state from seeded package records"
+                "alt": "Admin table of five saved posts with connection, type, text, author and date columns",
+                "caption": "Staff can see the saved posts a connection has fetched."
             },
             {
                 "path": "docs/screenshots/social-feed-provider-registry.png",
-                "alt": "Social Feeds provider registry diagnostics showing RSS TikTok YouTube Bluesky and custom providers.",
-                "caption": "Provider registry extension surface"
+                "alt": "Grid of nine tiles named RSS or Atom, TikTok, YouTube, Bluesky, Instagram, Facebook, LinkedIn, X and Custom",
+                "caption": "TikTok, Facebook, LinkedIn and X read a web address of latest posts, not your accounts."
             }
         ],
         "categories": ["admin", "console", "frontend", "growth"]

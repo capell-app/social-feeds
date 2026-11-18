@@ -5,4 +5,8 @@
 - Added the initial Social Feeds premium package.
 - Added cached RSS / Atom sync, provider registry extensibility, built-in social provider keys, and the configurable Block Library widget.
 - Added Marketplace extension contributions, overview docs, screenshot contract, committed preview assets, and manifest tests.
-- Added feed URL-backed sync behavior for configured TikTok, YouTube, Bluesky, Instagram, Facebook, LinkedIn, and X provider keys.
+- Added feed URL-backed sync behaviour for the TikTok, Facebook, LinkedIn and X provider keys. These remain RSS or Atom addresses, not native integrations.
+- Added native Bluesky, YouTube Data and Instagram Graph providers with their own credential fields.
+- Added Instagram access-token renewal ahead of expiry, a reconnect state when credentials are rejected, and a one-time notification to users who can update the connection. A keyed hash of the credentials, kept in a hidden column, lets a changed credential be retried while an unchanged one is not.
+- Added pin, hide and blocked-word moderation of cached posts.
+- Changed `capell:social-feeds:sync` to exit with a failure status when any connection fails, and to retry connections in Error on each scheduled run.

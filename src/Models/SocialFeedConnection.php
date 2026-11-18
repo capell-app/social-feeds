@@ -14,14 +14,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
+use RuntimeException;
 
 /**
  * @property int $id
+ * @property int|null $site_id
  * @property string $provider
  * @property string $name
  * @property SocialFeedConnectionStatus $status
  * @property array<string, mixed>|null $credentials
  * @property array<string, mixed>|null $meta
+ * @property list<string>|null $blocked_words
+ * @property string|null $reconnect_fingerprint
  * @property CarbonImmutable|null $last_synced_at
  * @property string|null $sync_status
  * @property string|null $last_sync_error
@@ -36,6 +40,9 @@ final class SocialFeedConnection extends Model
     protected $table = 'social_feed_connections';
 
     protected $guarded = ['id'];
+
+    /** Credentials and their fingerprint never leave the model in an array, JSON or export. */
+    protected $hidden = ['credentials', 'reconnect_fingerprint'];
 
     /**
      * @return BelongsTo<Site, $this>
@@ -53,6 +60,27 @@ final class SocialFeedConnection extends Model
         return $this->hasMany(SocialFeedItem::class, 'connection_id');
     }
 
+    /** Whether the provider rejected the saved credentials and an editor must sign in again. */
+    public function needsReconnect(): bool
+    {
+        return is_array($this->meta) && is_string($this->meta['reconnect_required_at'] ?? null) && $this->meta['reconnect_required_at'] !== '';
+    }
+
+    /**
+     * A keyed hash (HMAC-SHA256 with the application key) of the saved credentials, so a later sync can tell whether
+     * an editor replaced them. It cannot be reversed to the credentials and is stored only to be compared.
+     *
+     * The stored ciphertext is not used because encrypting the same value twice gives different bytes, which would
+     * make an unchanged save look like a change.
+     */
+    public function credentialsFingerprint(): string
+    {
+        $key = config()->string('app.key');
+        throw_if($key === '', RuntimeException::class, 'An application key is required to fingerprint credentials.');
+
+        return hash_hmac('sha256', json_encode($this->credentials ?? [], JSON_THROW_ON_ERROR), $key);
+    }
+
     public function isConnected(): bool
     {
         return $this->status === SocialFeedConnectionStatus::Connected;
@@ -67,6 +95,7 @@ final class SocialFeedConnection extends Model
         return [
             'credentials' => 'encrypted:array',
             'meta' => 'array',
+            'blocked_words' => 'array',
             'status' => SocialFeedConnectionStatus::class,
             'last_synced_at' => 'immutable_datetime',
             'last_sync_started_at' => 'immutable_datetime',

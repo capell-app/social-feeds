@@ -1,0 +1,117 @@
+[
+    {
+        "claim": "Visitors to your site see your latest Bluesky posts, YouTube uploads or Instagram posts on the page, without an editor copying them across.",
+        "evidence": [
+            "src/Providers/Drivers/BlueskyFeedProvider.php",
+            "src/Providers/Drivers/YouTubeFeedProvider.php",
+            "src/Providers/Drivers/InstagramFeedProvider.php",
+            "resources/views/blocks/social-feed.blade.php",
+            "src/Actions/FetchSocialFeedRenderDataAction.php"
+        ]
+    },
+    {
+        "claim": "Any other site that lists its latest posts at a web address works too.",
+        "evidence": [
+            "src/Providers/Drivers/RssFeedProvider.php",
+            "src/Providers/Drivers/AbstractConfiguredProvider.php",
+            "src/Providers/Drivers/FacebookFeedProvider.php",
+            "src/Support/DefaultSocialFeedProviderProvider.php",
+            "resources/lang/en/package.php"
+        ]
+    },
+    {
+        "claim": "They appear as a list, slideshow, carousel or paginated set.",
+        "evidence": [
+            "src/Enums/SocialFeedLayout.php",
+            "src/Blocks/SocialFeedBlockDefinitionProvider.php",
+            "resources/views/blocks/social-feed.blade.php"
+        ]
+    },
+    {
+        "claim": "Bluesky needs only the account's handle, YouTube a channel ID and an API key, and Instagram a long-lived access token from a professional account.",
+        "evidence": [
+            "src/Providers/Drivers/BlueskyFeedProvider.php",
+            "src/Providers/Drivers/YouTubeFeedProvider.php",
+            "src/Providers/Drivers/InstagramFeedProvider.php",
+            "resources/lang/en/package.php"
+        ]
+    },
+    {
+        "claim": "For other sites an editor pastes the web address into a connection.",
+        "evidence": [
+            "src/Filament/Resources/SocialFeedConnections/SocialFeedConnectionResource.php",
+            "resources/lang/en/package.php",
+            "src/Providers/Drivers/RssFeedProvider.php"
+        ]
+    },
+    {
+        "claim": "A connection belongs to one site, and one without a site never shows on a page.",
+        "evidence": [
+            "database/migrations/2026_06_04_000001_create_social_feed_connections_table.php",
+            "src/Blocks/SocialFeedBlockRenderer.php",
+            "src/Actions/FetchSocialFeedRenderDataAction.php"
+        ]
+    },
+    {
+        "claim": "A button on each connection gets the latest posts, and an hourly fetch stays off until a developer turns it on.",
+        "evidence": [
+            "src/Filament/Resources/SocialFeedConnections/SocialFeedConnectionResource.php",
+            "resources/lang/en/package.php",
+            "src/Actions/SyncSocialFeedConnectionAction.php",
+            "config/capell-social-feeds.php",
+            "src/Providers/SocialFeedsServiceProvider.php",
+            "src/Console/Commands/SyncSocialFeedsCommand.php"
+        ]
+    },
+    {
+        "claim": "The Instagram token lapses after 60 days, and a fetch renews it only in its last 14.",
+        "evidence": [
+            "src/Actions/RefreshSocialFeedCredentialsAction.php",
+            "src/Providers/Drivers/InstagramFeedProvider.php",
+            "src/Actions/SyncSocialFeedConnectionAction.php",
+            "config/capell-social-feeds.php"
+        ]
+    },
+    {
+        "claim": "A post stays on the page after its source removes it, until 200 newer posts replace it.",
+        "evidence": [
+            "src/Actions/UpsertSocialFeedItemsAction.php",
+            "src/Actions/FetchSocialFeedRenderDataAction.php",
+            "config/capell-social-feeds.php"
+        ]
+    },
+    {
+        "claim": "Visitors read the saved copy, and their browsers never contact the source for the text.",
+        "evidence": [
+            "src/Actions/FetchSocialFeedRenderDataAction.php",
+            "src/Blocks/SocialFeedBlockRenderer.php",
+            "resources/views/blocks/social-feed.blade.php"
+        ]
+    },
+    {
+        "claim": "A photo or video shows as a link to the original site, and nothing loads from there until someone clicks.",
+        "evidence": [
+            "resources/views/blocks/social-feed.blade.php",
+            "resources/lang/en/package.php"
+        ]
+    },
+    {
+        "claim": "Editors can pin or hide a post and block words.",
+        "evidence": [
+            "src/Filament/Resources/SocialFeedItems/SocialFeedItemResource.php",
+            "src/Actions/PinSocialFeedItemAction.php",
+            "src/Actions/HideSocialFeedItemAction.php",
+            "src/Support/SocialFeedBlockedWords.php",
+            "src/Filament/Resources/SocialFeedConnections/SocialFeedConnectionResource.php"
+        ]
+    },
+    {
+        "claim": "Add the block to a page, choose the layout and how many to show, and visitors see your newest posts there.",
+        "evidence": [
+            "src/Blocks/SocialFeedBlockDefinitionProvider.php",
+            "src/Data/SocialFeedWidgetConfigData.php",
+            "src/Actions/FetchSocialFeedRenderDataAction.php",
+            "resources/views/blocks/social-feed.blade.php"
+        ]
+    }
+]
