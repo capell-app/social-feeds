@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Providers;
 
+use Capell\AgentBridge\Contracts\CapellAgentBridgeCapabilityProvider;
 use Capell\BlockLibrary\Contracts\BlockDefinitionProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\TableName;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockDefinitionProvider;
+use Capell\SocialFeeds\Bridges\AgentBridge\SocialFeedsAgentBridgeCapabilityProvider;
+use Capell\SocialFeeds\Console\Commands\RenewSocialFeedCredentialsCommand;
 use Capell\SocialFeeds\Console\Commands\SeedSocialFeedsScreenshotFixtureCommand;
 use Capell\SocialFeeds\Console\Commands\SyncSocialFeedsCommand;
 use Capell\SocialFeeds\Contracts\SocialFeedHostResolver;
@@ -38,6 +41,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
             ->hasViews(self::$name)
             ->hasTranslations()
             ->hasCommands([
+                RenewSocialFeedCredentialsCommand::class,
                 SeedSocialFeedsScreenshotFixtureCommand::class,
                 SyncSocialFeedsCommand::class,
             ])
@@ -47,6 +51,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_04_000003_create_social_feed_oauth_states_table',
                 '2026_07_09_000001_add_render_index_to_social_feed_items_table',
                 '2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds',
+                '2026_11_15_000001_add_moderation_to_social_feeds',
             ]);
     }
 
@@ -60,6 +65,7 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
 
         $this->app->tag([DefaultSocialFeedProviderProvider::class], SocialFeedProviderProvider::TAG);
         $this->app->tag([SocialFeedBlockDefinitionProvider::class], BlockDefinitionProvider::TAG);
+        $this->registerAgentBridgeIntegration();
 
         $this->callAfterResolving(SocialFeedProviderRegistry::class, function (SocialFeedProviderRegistry $registry): void {
             foreach ($this->app->tagged(SocialFeedProviderProvider::TAG) as $provider) {
@@ -85,6 +91,14 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
         CapellCore::registerProtectedTable(TableName::resolve('social_feed_items'));
         CapellCore::registerProtectedTable(TableName::resolve('social_feed_oauth_states'));
 
+        // Tokens such as Instagram's lapse after about 60 days and renew only when asked, so this runs whether or not
+        // the hourly fetch is on.
+        $this->registerSchedule(function (Schedule $schedule): void {
+            $schedule->command('capell:social-feeds:renew-credentials')
+                ->daily()
+                ->withoutOverlapping();
+        });
+
         if ((bool) config('capell-social-feeds.sync_schedule_enabled', false)) {
             $this->registerSchedule(function (Schedule $schedule): void {
                 $schedule->command('capell:social-feeds:sync --all')
@@ -92,5 +106,17 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
                     ->withoutOverlapping();
             });
         }
+    }
+
+    private function registerAgentBridgeIntegration(): void
+    {
+        if (! CapellCore::isPackageAvailable('capell-app/agent-bridge')) {
+            return;
+        }
+
+        $providerInterface = CapellAgentBridgeCapabilityProvider::class;
+
+        $this->app->bind(SocialFeedsAgentBridgeCapabilityProvider::class);
+        $this->app->tag([SocialFeedsAgentBridgeCapabilityProvider::class], $providerInterface);
     }
 }

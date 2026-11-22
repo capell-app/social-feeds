@@ -8,9 +8,9 @@ Bluesky needs only the account's handle, YouTube a channel ID and an API key, an
 
 Visitors read the saved copy, and their browsers never contact the source for the text. A photo or video shows as a link to the original site, and nothing loads from there until someone clicks. Editors can pin or hide a post and block words. Add the block to a page, choose the layout and how many to show, and visitors see your newest posts there.
 
-- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/social-feeds).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-package-tools ^1.14.1`.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/social-feeds).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/social-feeds).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.79`, `capell-app/frontend ^1.0`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/social-feeds`.
 
 ## Quick Start
@@ -27,13 +27,13 @@ The provider registry and typed feed data separate network retrieval from synchr
 ## Configure
 
 - **Configuration files:** `config/capell-social-feeds.php`.
-- **Commands:** `php artisan capell:social-feeds:sync`.
+- **Commands:** `php artisan capell:social-feeds:renew-credentials`, `php artisan capell:social-feeds:sync`.
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/block-library ^1.0`, `capell-app/core ^1.0.79`, `capell-app/frontend ^1.0`.
 - Run migrations before opening package resources or public routes.
-- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:social-feeds:sync --all (package registered)`.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell:social-feeds:renew-credentials (daily; package registered)`, `capell:social-feeds:sync --all (package registered)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
 - Custom write integrations must preserve invalidation for `social-feeds` cache tags.
 
@@ -60,9 +60,9 @@ The provider registry and typed feed data separate network retrieval from synchr
 - Database changes: package migrations are declared.
 - Config: `config/capell-social-feeds.php`.
 - Settings: no package settings declared.
-- Queues or schedules: scheduled commands `capell:social-feeds:sync --all (package registered)`.
+- Queues or schedules: scheduled commands `capell:social-feeds:renew-credentials (daily; package registered)`, `capell:social-feeds:sync --all (package registered)`.
 - Cache tags: `social-feeds`.
-- Commands: `capell:social-feeds:sync`.
+- Commands: `capell:social-feeds:renew-credentials`, `capell:social-feeds:sync`.
 
 ## Troubleshooting
 
@@ -92,6 +92,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Block Library](../block-library/README.md).
+- Related packages: [Block Library](../block-library/README.md), [Agent Bridge](../agent-bridge/README.md).
 
 <!-- prettier-ignore-end -->

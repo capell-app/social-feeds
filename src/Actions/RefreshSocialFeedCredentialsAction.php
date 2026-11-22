@@ -37,8 +37,7 @@ final class RefreshSocialFeedCredentialsAction
 
         $expiresAt = $provider->credentialsExpireAt($connection);
 
-        // An unknown expiry is renewed at once, which also records it for the next check.
-        if ($expiresAt instanceof CarbonImmutable && $expiresAt->greaterThan(now()->addDays($this->refreshWindowDays()))) {
+        if (! $this->isDue($expiresAt)) {
             return false;
         }
 
@@ -60,6 +59,22 @@ final class RefreshSocialFeedCredentialsAction
         $connection->forceFill(['credentials' => $credentials])->saveQuietly();
 
         return true;
+    }
+
+    /**
+     * Whether the saved token is inside its renewal window. A provider that cannot renew, or a token with plenty of
+     * time left, is not due.
+     */
+    public function isDueFor(SocialFeedConnection $connection, SocialFeedProvider $provider): bool
+    {
+        return $provider instanceof RefreshesSocialFeedCredentials
+            && $this->isDue($provider->credentialsExpireAt($connection));
+    }
+
+    // An unknown expiry is due at once, which also records it for the next check.
+    private function isDue(?CarbonImmutable $expiresAt): bool
+    {
+        return ! ($expiresAt instanceof CarbonImmutable && $expiresAt->greaterThan(now()->addDays($this->refreshWindowDays())));
     }
 
     private function refreshWindowDays(): int

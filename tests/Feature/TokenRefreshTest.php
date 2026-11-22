@@ -11,6 +11,8 @@ use Capell\SocialFeeds\Health\SocialFeedsHealthCheck;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Tests\TestCase;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
@@ -212,4 +214,26 @@ it('stores the fingerprint of refused credentials and keeps it out of serialised
         ->and($connection->toJson())->not->toContain($expected)->not->toContain('IGexpiredToken0001')
         ->and(json_encode($connection->meta))->not->toContain($expected)
         ->and($connection->last_sync_error)->not->toContain($expected);
+});
+
+it('renews a token close to expiring without a manual fetch and leaves the rest alone', function (): void {
+    fakeInstagram();
+    $expiring = instagramConnection(['access_token' => 'IGexpiringToken001', 'expires_at' => CarbonImmutable::now()->addDays(3)->toIso8601String()], ['name' => 'Expiring']);
+    $plenty = instagramConnection(['access_token' => 'IGplentyOfTime0001', 'expires_at' => CarbonImmutable::now()->addDays(40)->toIso8601String()], ['name' => 'Plenty']);
+
+    $this->artisan('capell:social-feeds:renew-credentials')->assertSuccessful();
+
+    expect(($expiring->refresh()->credentials ?? [])['access_token'])->toBe('IGrefreshedToken0001')
+        ->and(($plenty->refresh()->credentials ?? [])['access_token'])->toBe('IGplentyOfTime0001');
+    Http::assertSentCount(2);
+});
+
+it('schedules the renewal daily even while the hourly fetch is off', function (): void {
+    config()->set('capell-social-feeds.sync_schedule_enabled', false);
+
+    $commands = collect(resolve(Schedule::class)->events())
+        ->map(static fn (Event $event): string => (string) $event->command);
+
+    expect($commands->contains(static fn (string $command): bool => str_contains($command, 'capell:social-feeds:renew-credentials')))->toBeTrue()
+        ->and($commands->contains(static fn (string $command): bool => str_contains($command, 'capell:social-feeds:sync')))->toBeFalse();
 });

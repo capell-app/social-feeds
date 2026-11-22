@@ -6,6 +6,7 @@ namespace Capell\SocialFeeds\Filament\Resources\SocialFeedConnections;
 
 use BackedEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Filament\Components\Forms\SiteSelect;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction;
@@ -54,7 +55,7 @@ final class SocialFeedConnectionResource extends Resource
                     TextInput::make('name')->label(__('capell-social-feeds::package.fields.name'))->required()->maxLength(255),
                     Select::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->options(self::providerOptions())->required(),
                     Select::make('status')->label(__('capell-social-feeds::package.fields.status'))->options(self::statusOptions())->required()->default(SocialFeedConnectionStatus::Connected->value),
-                    TextInput::make('site_id')->label(__('capell-social-feeds::package.fields.site_id'))->numeric(),
+                    SiteSelect::make('site_id')->label(__('capell-social-feeds::package.fields.site_id')),
                     TextInput::make('credentials.feed_url')->label(__('capell-social-feeds::package.fields.feed_url'))->url()->maxLength(2048)
                         ->helperText(__('capell-social-feeds::package.fields.feed_url_help'))
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'feed_url')),

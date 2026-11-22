@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "2f4be97a6082760ef8f342ad3634346f625b78c3",
+                "commit": "c9b74b1d83942c5260fae5ef53070133a8f53d83",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "f42fac2b83cd468272aa61542ea9286db2d80ff220160ed70fd279e7166ca077"
+                    "Providers/SocialFeedsServiceProvider.php": "e118cfabbd49bc6942e594049b4ff50b84a35e5595ae5a625534516073de60c4"
                 },
                 "configure": null
             },
@@ -67,6 +67,7 @@
                 },
                 "commands": {
                     "capell:social-feeds-screenshot-fixture": "Capell\\SocialFeeds\\Console\\Commands\\SeedSocialFeedsScreenshotFixtureCommand",
+                    "capell:social-feeds:renew-credentials": "Capell\\SocialFeeds\\Console\\Commands\\RenewSocialFeedCredentialsCommand",
                     "capell:social-feeds:sync": "Capell\\SocialFeeds\\Console\\Commands\\SyncSocialFeedsCommand"
                 },
                 "config-defaults": {
@@ -753,6 +754,15 @@
                         }
                     }
                 },
+                "schedule": [
+                    [
+                        "'<php>' 'artisan' capell:social-feeds:renew-credentials",
+                        "0 0 * * *",
+                        null,
+                        true,
+                        null
+                    ]
+                ],
                 "tagged-consumers": {
                     "capell.content_blocks.definition_providers": [
                         "Capell\\SocialFeeds\\Blocks\\SocialFeedBlockDefinitionProvider"
@@ -800,6 +810,7 @@
                 },
                 "commands": {
                     "capell:social-feeds-screenshot-fixture": "Capell\\SocialFeeds\\Console\\Commands\\SeedSocialFeedsScreenshotFixtureCommand",
+                    "capell:social-feeds:renew-credentials": "Capell\\SocialFeeds\\Console\\Commands\\RenewSocialFeedCredentialsCommand",
                     "capell:social-feeds:sync": "Capell\\SocialFeeds\\Console\\Commands\\SyncSocialFeedsCommand"
                 },
                 "config-defaults": {
@@ -1368,11 +1379,11 @@
         "sync-enabled": {
             "source": {
                 "ref": "HEAD",
-                "commit": "5a977b1c33424ed00ca1b4a6f2fcbdc27db86d80",
+                "commit": "c9b74b1d83942c5260fae5ef53070133a8f53d83",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "f42fac2b83cd468272aa61542ea9286db2d80ff220160ed70fd279e7166ca077"
+                    "Providers/SocialFeedsServiceProvider.php": "e118cfabbd49bc6942e594049b4ff50b84a35e5595ae5a625534516073de60c4"
                 },
                 "configure": "packages/social-feeds/tests/Integration/Providers/Fixtures/sync-enabled.php"
             },
@@ -1430,6 +1441,7 @@
                 },
                 "commands": {
                     "capell:social-feeds-screenshot-fixture": "Capell\\SocialFeeds\\Console\\Commands\\SeedSocialFeedsScreenshotFixtureCommand",
+                    "capell:social-feeds:renew-credentials": "Capell\\SocialFeeds\\Console\\Commands\\RenewSocialFeedCredentialsCommand",
                     "capell:social-feeds:sync": "Capell\\SocialFeeds\\Console\\Commands\\SyncSocialFeedsCommand"
                 },
                 "config-defaults": {
@@ -2116,6 +2128,13 @@
                 },
                 "schedule": [
                     [
+                        "'<php>' 'artisan' capell:social-feeds:renew-credentials",
+                        "0 0 * * *",
+                        null,
+                        true,
+                        null
+                    ],
+                    [
                         "'<php>' 'artisan' capell:social-feeds:sync --all",
                         "0 * * * *",
                         null,
@@ -2170,6 +2189,7 @@
                 },
                 "commands": {
                     "capell:social-feeds-screenshot-fixture": "Capell\\SocialFeeds\\Console\\Commands\\SeedSocialFeedsScreenshotFixtureCommand",
+                    "capell:social-feeds:renew-credentials": "Capell\\SocialFeeds\\Console\\Commands\\RenewSocialFeedCredentialsCommand",
                     "capell:social-feeds:sync": "Capell\\SocialFeeds\\Console\\Commands\\SyncSocialFeedsCommand"
                 },
                 "config-defaults": {

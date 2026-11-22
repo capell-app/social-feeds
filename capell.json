@@ -21,7 +21,7 @@
             "capell-app/core",
             "capell-app/frontend"
         ],
-        "supports": [],
+        "supports": ["capell-app/agent-bridge"],
         "conflicts": []
     },
     "providers": {
@@ -36,6 +36,18 @@
         "frontend": []
     },
     "contributes": [
+        {
+            "type": "agent-capability",
+            "class": "Capell\\SocialFeeds\\Manifest\\SocialFeedsAgentBridgeCapabilitiesContribution",
+            "providerClass": "Capell\\SocialFeeds\\Bridges\\AgentBridge\\SocialFeedsAgentBridgeCapabilityProvider",
+            "actionClass": "Capell\\SocialFeeds\\Bridges\\AgentBridge\\RunSocialFeedsAgentBridgeCapabilityAction",
+            "requiresPackage": "capell-app/agent-bridge",
+            "server": "site",
+            "scopes": ["capell.social-feeds.read"],
+            "capabilities": ["capell.social-feeds.sync-status"],
+            "requiresPreviewConfirmation": [],
+            "auditEvents": {}
+        },
         {
             "type": "admin-resource",
             "class": "Capell\\SocialFeeds\\Manifest\\SocialFeedConnectionResourceContribution",
@@ -74,6 +86,13 @@
             "enabledWhen": "capell-social-feeds.sync_schedule_enabled=true"
         },
         {
+            "type": "scheduled-job",
+            "class": "Capell\\SocialFeeds\\Manifest\\SocialFeedsRenewCredentialsScheduleContribution",
+            "command": "capell:social-feeds:renew-credentials",
+            "name": "capell-social-feeds:renew-credentials",
+            "frequency": "daily"
+        },
+        {
             "type": "migration",
             "class": "Capell\\SocialFeeds\\Manifest\\SocialFeedsMigrationsContribution",
             "migrationFiles": [
@@ -100,7 +119,8 @@
         "setup": null,
         "demo": null,
         "doctor": null,
-        "sync": "capell:social-feeds:sync"
+        "sync": "capell:social-feeds:sync",
+        "renewCredentials": "capell:social-feeds:renew-credentials"
     },
     "actions": {
         "fetchRenderData": "Capell\\SocialFeeds\\Actions\\FetchSocialFeedRenderDataAction",
@@ -134,12 +154,16 @@
                         "items": {
                             "type": "object",
                             "properties": {
-                                "text": { "type": "string" },
+                                "text": {
+                                    "type": "string"
+                                },
                                 "permalink": {
                                     "type": "string",
                                     "format": "uri"
                                 },
-                                "author": { "type": "string" },
+                                "author": {
+                                    "type": "string"
+                                },
                                 "published_at": {
                                     "type": "string",
                                     "format": "date-time"
@@ -178,7 +202,8 @@
             "redactedOutputClasses": [
                 "Capell\\SocialFeeds\\Actions\\NotifySocialFeedReconnectRequiredAction",
                 "Capell\\SocialFeeds\\Actions\\RedactSocialFeedSyncErrorAction",
-                "Capell\\SocialFeeds\\Actions\\SyncSocialFeedConnectionAction"
+                "Capell\\SocialFeeds\\Actions\\SyncSocialFeedConnectionAction",
+                "Capell\\SocialFeeds\\Bridges\\AgentBridge\\RunSocialFeedsAgentBridgeCapabilityAction"
             ],
             "plaintextJustifications": []
         },

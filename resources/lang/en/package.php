@@ -65,7 +65,7 @@ return [
         'name' => 'Name',
         'provider' => 'Provider',
         'status' => 'Status',
-        'site_id' => 'Site ID',
+        'site_id' => 'Site',
         'feed_url' => 'Feed URL',
         'feed_url_help' => 'An RSS or Atom address. This network has no public API Capell can read, so use an address from a feed bridge or the network itself.',
         'handle' => 'Handle',
@@ -130,6 +130,10 @@ return [
         'connection_synced' => '{0} No new social feed items were synced.|{1} Synced one social feed item.|[2,*] Synced :count social feed items.',
     ],
     'commands' => [
+        'renew' => [
+            'description' => 'Renew Social Feeds access tokens that are close to expiring.',
+            'completed' => '{0} No connections needed renewing.|{1} Renewed one connection that was close to expiring.|[2,*] Renewed :count connections that were close to expiring.',
+        ],
         'sync' => [
             'description' => 'Sync connected Social Feeds into the cached item table.',
             'completed' => '{0} No social feed items were synced.|{1} Synced one social feed item.|[2,*] Synced :count social feed items.',
@@ -139,4 +143,10 @@ return [
     'empty' => 'No social posts are available yet.',
     'external_media_placeholder' => 'External media stays unloaded. Open this post to view it on the provider’s site.',
     'agent_list_posts' => 'List the social posts shown on this page, with each post’s text, link, author and date where the page shows them.',
+    'agent_bridge' => [
+        'sync_status_name' => 'Social feed sync status',
+        'sync_status_description' => 'List each social feed connection with its provider, sync status, last sync time and any sync error, limited to the feeds the signed-in user may view. Read only.',
+        'sync_status_result' => 'Social feed sync status listed.',
+        'authenticated_user_required' => 'Sign in as a user who can view social feeds to use this capability.',
+    ],
 ];

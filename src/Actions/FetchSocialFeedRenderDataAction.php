@@ -48,6 +48,8 @@ final class FetchSocialFeedRenderDataAction
 
     private function fetch(SocialFeedWidgetConfigData $config): SocialFeedRenderData
     {
+        $item = new SocialFeedItem;
+        $connection = new SocialFeedConnection;
         $items = SocialFeedItem::query()
             ->select([
                 'id',
@@ -64,7 +66,7 @@ final class FetchSocialFeedRenderDataAction
                 'pinned_at',
             ])
             // Read the connection's blocked words in the same query rather than loading each connection afterwards.
-            ->addSelect(['blocked_words' => SocialFeedConnection::query()->select('blocked_words')->whereColumn('social_feed_connections.id', 'social_feed_items.connection_id')->limit(1)])
+            ->addSelect(['blocked_words' => SocialFeedConnection::query()->select('blocked_words')->whereColumn($connection->qualifyColumn('id'), $item->qualifyColumn('connection_id'))->limit(1)])
             ->whereNull('hidden_at')
             ->whereHas('connection', static fn (Builder $query): Builder => $query->where('site_id', $config->siteId))
             ->when($config->connectionId !== null, static fn (Builder $query): Builder => $query->where('connection_id', $config->connectionId))

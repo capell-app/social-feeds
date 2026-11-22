@@ -1,7 +1,8 @@
 {
     "package": "social-feeds",
     "composerName": "capell-app/social-feeds",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "composerRequires": ["capell-app/social-feeds", "capell-app/block-library"],
     "outputDirectory": "packages/social-feeds/docs/screenshots",
@@ -51,7 +52,7 @@
             "waitFor": ".registry",
             "colorSchemes": ["light"],
             "required": true,
-            "notes": "Capture package documentation or diagnostics output showing built-in RSS, TikTok, YouTube, Bluesky, Instagram, Facebook, LinkedIn, X, and a custom provider.",
+            "notes": "Capture the registered providers and their connection methods, with guidance for adding a provider from another package.",
             "useCase": "A developer confirms social feeds can be extended without coupling their provider package to package internals.",
             "screenshotPath": "packages/social-feeds/docs/screenshots/social-feed-provider-registry.png"
         },

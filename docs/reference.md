@@ -83,6 +83,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 - `PinSocialFeedItemAction`
 - `RedactSocialFeedSyncErrorAction`
 - `RefreshSocialFeedCredentialsAction`
+- `RenewExpiringSocialFeedCredentialsAction`
 - `SeedSocialFeedsScreenshotFixtureAction`
 - `SyncSocialFeedConnectionAction`
 - `SyncSocialFeedConnectionsAction`
@@ -101,6 +102,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Command signatures
 
+- `capell:social-feeds:renew-credentials`
 - `capell:social-feeds:sync`
 
 ### Manifest action API
@@ -111,10 +113,12 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Scheduled commands
 
+- `capell:social-feeds:renew-credentials (daily; package registered)`
 - `capell:social-feeds:sync --all (package registered)`
 
 ### Console command classes
 
+- `RenewSocialFeedCredentialsCommand`
 - `SeedSocialFeedsScreenshotFixtureCommand`
 - `SyncSocialFeedsCommand`
 
@@ -122,10 +126,12 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 
 - `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedConnectionResourceContribution`
 - `admin-resource: Capell\SocialFeeds\Manifest\SocialFeedItemResourceContribution`
+- `agent-capability: Capell\SocialFeeds\Manifest\SocialFeedsAgentBridgeCapabilitiesContribution`
 - `frontend-component: Capell\SocialFeeds\Manifest\SocialFeedWidgetContribution`
 - `migration: Capell\SocialFeeds\Manifest\SocialFeedsMigrationsContribution`
 - `model: Capell\SocialFeeds\Manifest\SocialFeedConnectionModelContribution`
 - `model: Capell\SocialFeeds\Manifest\SocialFeedItemModelContribution`
+- `scheduled-job: Capell\SocialFeeds\Manifest\SocialFeedsRenewCredentialsScheduleContribution`
 - `scheduled-job: Capell\SocialFeeds\Manifest\SocialFeedsSyncScheduleContribution`
 
 ### Health checks
