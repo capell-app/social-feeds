@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Providers;
 
-use Capell\AgentBridge\Contracts\CapellAgentBridgeCapabilityProvider;
 use Capell\BlockLibrary\Contracts\BlockDefinitionProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
@@ -114,9 +113,6 @@ final class SocialFeedsServiceProvider extends AbstractPackageServiceProvider
             return;
         }
 
-        $providerInterface = CapellAgentBridgeCapabilityProvider::class;
-
-        $this->app->bind(SocialFeedsAgentBridgeCapabilityProvider::class);
-        $this->app->tag([SocialFeedsAgentBridgeCapabilityProvider::class], $providerInterface);
+        SocialFeedsAgentBridgeCapabilityProvider::register($this->app);
     }
 }

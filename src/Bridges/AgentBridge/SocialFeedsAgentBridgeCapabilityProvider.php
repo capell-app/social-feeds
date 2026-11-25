@@ -12,11 +12,20 @@ use Capell\AgentBridge\Enums\CapabilityServerEnum;
 use Capell\AgentBridge\Support\CapabilitySchemas;
 use Capell\AgentBridge\Support\CapellAgentBridgeCapabilityRegistry;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
+use Illuminate\Contracts\Foundation\Application;
 use Override;
 
 final class SocialFeedsAgentBridgeCapabilityProvider implements CapellAgentBridgeCapabilityProvider
 {
     public const string SYNC_STATUS = 'capell.social-feeds.sync-status';
+
+    public static function register(Application $app): void
+    {
+        // Only reached after the provider confirms Agent Bridge is available: this class implements its
+        // interface, so it cannot even load without it.
+        $app->bind(self::class);
+        $app->tag([self::class], CapellAgentBridgeCapabilityProvider::class);
+    }
 
     #[Override]
     public function registerCapabilities(CapellAgentBridgeCapabilityRegistry $registry): void
