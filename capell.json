@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Shows recent posts from Bluesky, YouTube, Instagram or an RSS or Atom address on a page as a list, slideshow, carousel or paginated set.",
     "product": {
         "tier": "premium",
