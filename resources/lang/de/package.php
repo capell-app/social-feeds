@@ -99,6 +99,11 @@ return [
         'pending' => 'Ausstehend',
         'reconnect_required' => 'Neuverbindung erforderlich',
     ],
+    'tabs' => [
+        'needs_attention' => 'Benötigt Aufmerksamkeit',
+        'hidden' => 'Ausgeblendet',
+        'pinned' => 'Angeheftet',
+    ],
     'actions' => [
         'sync_now' => 'Jetzt synchronisieren',
         'retry_sync' => 'Fehlgeschlagene Synchronisierung wiederholen',

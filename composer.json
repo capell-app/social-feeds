@@ -30,7 +30,7 @@
         "php": "^8.4",
         "capell-app/admin": "^1.0.78",
         "capell-app/block-library": "^1.0",
-        "capell-app/core": "^1.0.79",
+        "capell-app/core": "^1.0.87",
         "capell-app/frontend": "^1.0",
         "laravel/framework": "^12.61.1|^13.12.0",
         "lorisleiva/laravel-actions": "^2.8",

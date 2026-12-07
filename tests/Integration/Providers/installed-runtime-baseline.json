@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "c9b74b1d83942c5260fae5ef53070133a8f53d83",
+                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "e118cfabbd49bc6942e594049b4ff50b84a35e5595ae5a625534516073de60c4"
+                    "Providers/SocialFeedsServiceProvider.php": "9c8e56c1ad9229b95c2d53cc61050e781ffae812c05b5cd12f03ce73916f7bf8"
                 },
                 "configure": null
             },
@@ -1379,11 +1379,11 @@
         "sync-enabled": {
             "source": {
                 "ref": "HEAD",
-                "commit": "c9b74b1d83942c5260fae5ef53070133a8f53d83",
+                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "e118cfabbd49bc6942e594049b4ff50b84a35e5595ae5a625534516073de60c4"
+                    "Providers/SocialFeedsServiceProvider.php": "9c8e56c1ad9229b95c2d53cc61050e781ffae812c05b5cd12f03ce73916f7bf8"
                 },
                 "configure": "packages/social-feeds/tests/Integration/Providers/Fixtures/sync-enabled.php"
             },

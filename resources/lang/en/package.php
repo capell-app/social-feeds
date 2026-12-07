@@ -99,6 +99,11 @@ return [
         'pending' => 'Pending',
         'reconnect_required' => 'Reconnect needed',
     ],
+    'tabs' => [
+        'needs_attention' => 'Needs attention',
+        'hidden' => 'Hidden',
+        'pinned' => 'Pinned',
+    ],
     'actions' => [
         'sync_now' => 'Sync now',
         'retry_sync' => 'Retry failed sync',

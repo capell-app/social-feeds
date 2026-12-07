@@ -54,11 +54,13 @@ it('declares the shipped admin resources, frontend widget, and schema-owned mode
 
     expect($contributions)->toContain([
         'type' => 'admin-resource',
+        'label' => 'Social feed connections',
         'class' => SocialFeedConnectionResourceContribution::class,
         'resourceClass' => SocialFeedConnectionResource::class,
     ])
         ->and($contributions)->toContain([
             'type' => 'admin-resource',
+            'label' => 'Cached social feed items',
             'class' => SocialFeedItemResourceContribution::class,
             'resourceClass' => SocialFeedItemResource::class,
         ])
