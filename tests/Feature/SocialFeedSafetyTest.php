@@ -87,7 +87,7 @@ it('renders external media as a placeholder without contacting its host', functi
     $feed = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState([], siteId: (int) $site->getKey()));
     $html = view('capell-social-feeds::blocks.social-feed', ['feed' => $feed])->render();
 
-    expect($html)->not->toContain('<img', 'src="https://third-party.test', 'data-src="https://third-party.test')
+    expect($html)->not->toContain('<img')->not->toContain('src="https://third-party.test')->not->toContain('data-src="https://third-party.test')
         ->and($html)->toContain('capell-social-feed__media-placeholder', 'href="https://third-party.test/post"');
 });
 

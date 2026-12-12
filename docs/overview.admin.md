@@ -12,7 +12,7 @@ The connection and item resources use the generated Social Feed permissions and 
 
 ## Configure a feed
 
-Open **Marketing > Social feed connections**, create a connection, select a provider, choose the Site, set Status to **Connected**, and fill in the fields for that provider. Bluesky needs a handle or DID, YouTube needs an API key and channel ID, and Instagram needs an access token and account ID. TikTok, Facebook, LinkedIn and X need an absolute HTTP(S) Feed URL. Credentials are encrypted at rest and never shown in the admin after saving, but users allowed to update a connection should still be treated as credential administrators.
+Open **Grow > Social feeds > Social feed connections**, create a connection, select a provider, choose the Site, set Status to **Connected**, and fill in the fields for that provider. Bluesky needs a handle or DID, YouTube needs an API key and channel ID, and Instagram needs an access token and account ID. TikTok, Facebook, LinkedIn and X need an absolute HTTP(S) Feed URL. Credentials are encrypted at rest and never shown in the admin after saving, but users allowed to update a connection should still be treated as credential administrators.
 
 If Instagram rejects a token, the connection moves to Error, shows **Needs attention**, and each user allowed to update it receives one notification in the admin. The sync schedule leaves it alone until its credentials change; save a new token and the next sync tries again. A fingerprint of the credentials (an HMAC-SHA256 keyed with the application key, held in a hidden column) is how an unchanged save is told from a changed one. It is never displayed, logged or exported.
 
@@ -26,7 +26,7 @@ Diagnostics treats a Connected feed as stale when it has never synced or its Las
 
 ## Cached items and retention
 
-Open **Marketing > Cached social feed items** to inspect stored text, author, date, permalink, and provider. Editors with update permission can **Pin** a post, which keeps it first in the block, or **Hide** it, which removes it from the page immediately. Hidden and pinned posts survive later syncs. A connection's **Blocked words** list leaves out any post containing one of the words, ignoring case; the check runs when the block is rendered, so a change takes effect without a new sync. Items cannot be edited or deleted from the admin.
+Open **Grow > Social feeds > Cached social feed items** to inspect stored text, author, date, permalink, and provider. Editors with update permission can **Pin** a post, which keeps it first in the block, or **Hide** it, which removes it from the page immediately. Hidden and pinned posts survive later syncs. A connection's **Blocked words** list leaves out any post containing one of the words, ignoring case; the check runs when the block is rendered, so a change takes effect without a new sync. Items cannot be edited or deleted from the admin.
 
 Items are upserted by connection and external ID. A successful feed response does not delete an item merely because it disappeared upstream. Count-based pruning runs only after at least one post is upserted and keeps the newest 200 items per connection by default (`CAPELL_SOCIAL_FEEDS_RETENTION_ITEMS`). Empty and failed refreshes do not prune. To remove an unsuitable cached post immediately, hide it; changing the upstream feed alone may leave the old item visible.
 

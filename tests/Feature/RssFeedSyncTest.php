@@ -478,7 +478,7 @@ it('redacts fetch-time and current credentials when they rotate during a failed 
         ->and($connection->sync_status)->toBe('failed')
         ->and($connection->credentials)->toBe(['feed_url' => $newUrl])
         ->and($connection->last_sync_error)->toBe('cURL error 28 while requesting [redacted]; current URL [redacted]')
-        ->and($connection->last_sync_error)->not->toContain('CREDENTIAL-SENTINEL', 'auth=')
+        ->and($connection->last_sync_error)->not->toContain('CREDENTIAL-SENTINEL')->not->toContain('auth=')
         ->and($connection->last_synced_at)->toBeNull()
         ->and($connection->items()->count())->toBe(0);
 })->with([SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Error])->with([

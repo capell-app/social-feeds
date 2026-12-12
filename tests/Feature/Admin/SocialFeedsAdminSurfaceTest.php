@@ -7,6 +7,7 @@ use Capell\Admin\Filament\Pages\SettingsPage;
 use Capell\Core\Contracts\Security\ResolvesHostAddresses;
 use Capell\Core\Models\Site;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
+use Capell\SocialFeeds\Filament\Clusters\SocialFeedsCluster;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\ListSocialFeedConnections;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\SocialFeedItemResource;
@@ -44,6 +45,8 @@ beforeEach(function (): void {
     Filament::setCurrentPanel($panel);
     Filament::bootCurrentPanel();
     Route::name('filament.admin.')->group(static function () use ($panel): void {
+        // The page breadcrumb links to the cluster, so its route has to exist too.
+        SocialFeedsCluster::registerRoutes($panel);
         SocialFeedConnectionResource::registerRoutes($panel);
     });
     Site::factory()->create(['id' => 10]);

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Filament\Resources\SocialFeedItems;
 
 use BackedEnum;
-use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\HideSocialFeedItemAction;
 use Capell\SocialFeeds\Actions\PinSocialFeedItemAction;
+use Capell\SocialFeeds\Filament\Clusters\SocialFeedsCluster;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\Pages\ListSocialFeedItems;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
@@ -28,7 +28,9 @@ use Override;
 
 final class SocialFeedItemResource extends Resource
 {
-    protected static ?string $slug = 'social-feeds/items';
+    protected static ?string $cluster = SocialFeedsCluster::class;
+
+    protected static ?string $slug = 'items';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
 
@@ -76,12 +78,6 @@ final class SocialFeedItemResource extends Resource
         return parent::getEloquentQuery()
             ->whereHas('connection', static fn (Builder $query): Builder => SiteScope::applyForCurrentActor($query, denyWhenMissingActor: true))
             ->with('connection');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): NavigationGroupEnum
-    {
-        return NavigationGroupEnum::Marketing;
     }
 
     #[Override]

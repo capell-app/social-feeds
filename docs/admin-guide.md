@@ -6,7 +6,7 @@ This guide is for editors who show cached social posts on the site and owners de
 
 ### How to add and sync a feed
 
-1. Open **Marketing > Social feed connections**.
+1. Open **Grow > Social feeds > Social feed connections**.
 2. Create a connection, give it a name, and choose the provider.
 3. Fill in the fields shown for that provider: a handle for Bluesky, an API key and channel ID for YouTube, an access token and account ID for Instagram, or an RSS or Atom **Feed URL** for TikTok, Facebook, LinkedIn and X. None of them starts a sign-in flow.
 4. Save the connection, then use **Sync now** to fetch and cache its items.
@@ -20,21 +20,21 @@ This guide is for editors who show cached social posts on the site and owners de
 
 ### How to pin, hide or filter posts
 
-1. Open **Marketing > Cached social feed items**.
+1. Open **Grow > Social feeds > Cached social feed items**.
 2. Use **Pin to top** to keep a post first in the block, or **Hide from page** to remove it from the page straight away. Use the same action again to undo it.
 3. To filter by word, edit the connection and add **Blocked words**. Posts containing any of them are left out, whatever their case.
 
 ### How to check a feed is producing items
 
-1. Open **Marketing > Social feed connections** and select the connection.
+1. Open **Grow > Social feeds > Social feed connections** and select the connection.
 2. Use **Sync now** to pull the latest posts.
-3. Check the **Sync status**, **Last synced**, and any **Last sync error**, then confirm posts appear in **Marketing > Cached social feed items**.
+3. Check the **Sync status**, **Last synced**, and any **Last sync error**, then confirm posts appear in **Grow > Social feeds > Cached social feed items**.
 
 ![An administrator verifies an RSS feed is connected and producing cached social feed items.](screenshots/social-feed-rss-sync.png)
 
 ### How to repair a feed that stopped syncing
 
-1. Open **Marketing > Social feed connections** and edit the connection.
+1. Open **Grow > Social feeds > Social feed connections** and edit the connection.
 2. Check the selected provider and **Feed URL**, then save any correction.
 3. Select **Retry failed sync** for an Error connection, or **Sync now** for a Connected one. A failed result displays a failure notice and retains **Last sync error**. A successful retry restores Connected and clears the error. Disconnected and Pending connections must be deliberately connected before syncing.
 
@@ -57,10 +57,10 @@ This guide is for editors who show cached social posts on the site and owners de
 
 ### Who does what
 
-| Role       | First useful screen                     |
-| ---------- | --------------------------------------- |
-| Editor     | The **Social feed** block on the page   |
-| Site owner | **Marketing > Social feed connections** |
+| Role       | First useful screen                               |
+| ---------- | ------------------------------------------------- |
+| Editor     | The **Social feed** block on the page             |
+| Site owner | **Grow > Social feeds > Social feed connections** |
 
 ## Troubleshooting for editors
 

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Filament\Resources\SocialFeedConnections;
 
 use BackedEnum;
-use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Filament\Components\Forms\SiteSelect;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\SyncSocialFeedConnectionAction;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Enums\SocialFeedSyncOutcome;
+use Capell\SocialFeeds\Filament\Clusters\SocialFeedsCluster;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\CreateSocialFeedConnection;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\EditSocialFeedConnection;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\Pages\ListSocialFeedConnections;
@@ -40,7 +40,9 @@ use Override;
 
 final class SocialFeedConnectionResource extends Resource
 {
-    protected static ?string $slug = 'social-feeds/connections';
+    protected static ?string $cluster = SocialFeedsCluster::class;
+
+    protected static ?string $slug = 'connections';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShare;
 
@@ -107,12 +109,6 @@ final class SocialFeedConnectionResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return SiteScope::applyForCurrentActor(parent::getEloquentQuery(), denyWhenMissingActor: true)->withCount('items');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): NavigationGroupEnum
-    {
-        return NavigationGroupEnum::Marketing;
     }
 
     #[Override]

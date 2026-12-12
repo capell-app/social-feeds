@@ -53,6 +53,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Filament classes
 
+- `SocialFeedsCluster`
 - `CreateSocialFeedConnection`
 - `EditSocialFeedConnection`
 - `ListSocialFeedConnections`
