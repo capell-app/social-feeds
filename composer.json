@@ -2,7 +2,7 @@
     "name": "capell-app/social-feeds",
     "description": "Show recent Bluesky, YouTube, Instagram and RSS or Atom posts on Capell pages as a list, slideshow, carousel or paginated set.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "suggest": {
         "capell-app/agent-bridge": "Lets AI agents inspect and refresh social feeds through Agent Bridge capabilities."
     },
@@ -29,7 +29,7 @@
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.78",
-        "capell-app/block-library": "^1.0",
+        "capell-app/layout-builder": "^1.0",
         "capell-app/core": "^1.0.87",
         "capell-app/frontend": "^1.0",
         "laravel/framework": "^12.61.1|^13.12.0",

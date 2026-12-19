@@ -9,7 +9,7 @@ Developer reference for `capell-app/social-feeds`. Start with the [README](../RE
 Social Feeds is an **Available** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/social-feeds` and extends these surfaces: admin, frontend, console.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: marketing-growth
 - Composer package: `capell-app/social-feeds`
 - Namespace: `Capell\SocialFeeds`

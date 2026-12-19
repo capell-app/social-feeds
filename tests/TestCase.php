@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Tests;
 
-use Capell\BlockLibrary\Providers\BlockLibraryServiceProvider;
 use Capell\Core\Enums\PackageTypeEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Providers\CapellServiceProvider;
+use Capell\LayoutBuilder\LayoutBuilderServiceProvider;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
 use Capell\Tests\AbstractTestCase;
+use Capell\Tests\Support\ManifestProviders;
 use Capell\Tests\Support\RegisterLocalPackageManifestsServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Override;
@@ -33,7 +34,7 @@ abstract class TestCase extends AbstractTestCase
             ...array_values($providers),
             CapellServiceProvider::class,
             LivewireServiceProvider::class,
-            BlockLibraryServiceProvider::class,
+            ...ManifestProviders::for('layout-builder'),
             SocialFeedsServiceProvider::class,
         ];
     }
@@ -44,10 +45,10 @@ abstract class TestCase extends AbstractTestCase
         parent::getEnvironmentSetUp($app);
 
         CapellCore::registerPackage(
-            BlockLibraryServiceProvider::$packageName,
+            LayoutBuilderServiceProvider::$packageName,
             type: PackageTypeEnum::Plugin,
-            serviceProviderClass: BlockLibraryServiceProvider::class,
-            path: dirname(__DIR__, 2) . '/block-library',
+            serviceProviderClass: LayoutBuilderServiceProvider::class,
+            path: dirname(__DIR__, 2) . '/layout-builder',
         );
         CapellCore::registerPackage(
             SocialFeedsServiceProvider::$packageName,
@@ -56,7 +57,7 @@ abstract class TestCase extends AbstractTestCase
             path: dirname(__DIR__),
         );
 
-        CapellCore::forcePackageInstalled(BlockLibraryServiceProvider::$packageName);
+        CapellCore::forcePackageInstalled(LayoutBuilderServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(SocialFeedsServiceProvider::$packageName);
     }
 }

@@ -42,9 +42,9 @@ it('declares valid Capell extension manifest metadata', function (): void {
 
     (new ManifestValidator)->validate($manifest, $composer, 'capell-app/social-feeds', $packagePath . '/capell.json');
 
-    expect($manifest['commercial']['proposedLicense'])->toBe('paid')
+    expect($manifest['commercial']['proposedLicense'])->toBe('free')
         ->and($manifest['commercial']['requestedCertification'])->toBe('first-party')
-        ->and($manifest['commercial']['privateDocsRequested'])->toBeTrue()
+        ->and($manifest['commercial']['privateDocsRequested'])->toBeFalse()
         ->and($manifest['marketplace']['screenshots'])->not->toBeEmpty();
 });
 

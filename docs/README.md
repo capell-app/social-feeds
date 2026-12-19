@@ -14,6 +14,6 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 | Package                                                         | Why it matters                                                          |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Block Library](../../block-library/docs/overview.md)           | Social Feeds renders public feed blocks through the shared block layer. |
+| [Layout Builder](../../layout-builder/docs/overview.md)         | Social Feeds renders public feed blocks through the shared block layer. |
 | [Frontend Optimiser](../../frontend-optimizer/docs/overview.md) | Feed media and cached public output affect frontend performance.        |
 | [Privacy Centre](../../privacy-center/docs/overview.md)         | Public social embeds and tracking consent need privacy boundaries.      |

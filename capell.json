@@ -9,7 +9,7 @@
     "launchStatus": "preview",
     "description": "Shows recent posts from Bluesky, YouTube, Instagram or an RSS or Atom address on a page as a list, slideshow, carousel or paginated set.",
     "product": {
-        "tier": "premium",
+        "tier": "free",
         "bundle": "marketing-growth",
         "group": "Capell Marketing & Growth"
     },
@@ -18,7 +18,7 @@
     "dependencies": {
         "requires": [
             "capell-app/admin",
-            "capell-app/block-library",
+            "capell-app/layout-builder",
             "capell-app/core",
             "capell-app/frontend"
         ],
@@ -282,10 +282,10 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
         "summary": "Your latest Bluesky, YouTube and Instagram posts, or those of any site that lists them at a web address, show on your pages in the layout you pick.",
