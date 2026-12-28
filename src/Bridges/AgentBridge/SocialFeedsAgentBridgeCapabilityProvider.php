@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Capell\SocialFeeds\Bridges\AgentBridge;
 
 use Capell\AgentBridge\Contracts\CapellAgentBridgeCapabilityProvider;
+use Capell\AgentBridge\Data\CapabilityAccessData;
 use Capell\AgentBridge\Data\CapabilityData;
 use Capell\AgentBridge\Data\CapabilityResultData;
 use Capell\AgentBridge\Enums\CapabilityRiskEnum;
 use Capell\AgentBridge\Enums\CapabilityServerEnum;
 use Capell\AgentBridge\Support\CapabilitySchemas;
 use Capell\AgentBridge\Support\CapellAgentBridgeCapabilityRegistry;
+use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
@@ -51,6 +53,7 @@ final class SocialFeedsAgentBridgeCapabilityProvider implements CapellAgentBridg
             outputSchema: CapabilitySchemas::capabilityResultOutput(),
             requiresConfirmation: false,
             auditEvent: null,
+            access: CapabilityAccessData::eachRecord(SocialFeedConnection::class, 'view'),
         ));
     }
 }

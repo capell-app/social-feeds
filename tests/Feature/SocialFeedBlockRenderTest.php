@@ -14,6 +14,7 @@ use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\TestCase;
+use Capell\Tests\Support\LaravelDefaultCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -269,4 +270,33 @@ it('keeps social feed media decorative when configured', function (): void {
     $html = view('capell-social-feeds::blocks.social-feed', ['feed' => $renderData])->render();
 
     expect($html)->not->toContain('aria-label=');
+});
+
+it('shows the feed again from a cache that keeps no objects', function (): void {
+    LaravelDefaultCache::use();
+    $site = Site::factory()->create();
+    $connection = SocialFeedConnection::query()->create([
+        'site_id' => $site->getKey(),
+        'provider' => 'rss',
+        'name' => 'Feed',
+        'status' => SocialFeedConnectionStatus::Connected,
+        'credentials' => ['feed_url' => 'https://example.test/feed.xml'],
+    ]);
+    SocialFeedItem::query()->create([
+        'connection_id' => $connection->getKey(),
+        'provider' => 'rss',
+        'external_id' => 'post',
+        'type' => 'link',
+        'text' => 'A post',
+        'permalink' => 'https://example.test/post',
+        'author_name' => 'Example Author',
+        'published_at' => now()->startOfSecond(),
+    ]);
+    $config = SocialFeedWidgetConfigData::fromState(['layout' => 'list', 'limit' => 3], siteId: (int) $site->getKey());
+
+    $first = FetchSocialFeedRenderDataAction::run($config);
+    SocialFeedItem::query()->delete();
+
+    expect($first->items)->toHaveCount(1)
+        ->and(FetchSocialFeedRenderDataAction::run($config))->toEqual($first);
 });

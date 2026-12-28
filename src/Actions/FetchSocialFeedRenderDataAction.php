@@ -10,12 +10,17 @@ use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Support\SocialFeedBlockedWords;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
-/** @method static SocialFeedRenderData run(SocialFeedWidgetConfigData $config) */
+/**
+ * @phpstan-type CachedItem array{provider: string, type: string, text: string|null, permalink: string|null, mediaUrl: string|null, thumbnailUrl: string|null, authorName: string|null, authorAvatarUrl: string|null, publishedAt: string|null}
+ *
+ * @method static SocialFeedRenderData run(SocialFeedWidgetConfigData $config)
+ */
 final class FetchSocialFeedRenderDataAction
 {
     use AsFake;
@@ -26,13 +31,49 @@ final class FetchSocialFeedRenderDataAction
         $ttlSeconds = $this->renderCacheTtlSeconds();
 
         if ($ttlSeconds <= 0) {
-            return $this->fetch($config);
+            return new SocialFeedRenderData($config, $this->fetch($config));
         }
 
-        return Cache::remember(
+        // Plain arrays, not the posts themselves: Laravel's default cache setting cannot read an object back.
+        /** @var list<CachedItem> $items */
+        $items = Cache::remember(
             $this->cacheKey($config),
             $ttlSeconds,
-            fn (): SocialFeedRenderData => $this->fetch($config),
+            fn (): array => array_map(self::itemToCache(...), $this->fetch($config)),
+        );
+
+        return new SocialFeedRenderData($config, array_map(self::itemFromCache(...), $items));
+    }
+
+    /** @return CachedItem */
+    private static function itemToCache(SocialFeedRenderItemData $item): array
+    {
+        return [
+            'provider' => $item->provider,
+            'type' => $item->type,
+            'text' => $item->text,
+            'permalink' => $item->permalink,
+            'mediaUrl' => $item->mediaUrl,
+            'thumbnailUrl' => $item->thumbnailUrl,
+            'authorName' => $item->authorName,
+            'authorAvatarUrl' => $item->authorAvatarUrl,
+            'publishedAt' => $item->publishedAt?->toIso8601String(),
+        ];
+    }
+
+    /** @param  CachedItem  $item */
+    private static function itemFromCache(array $item): SocialFeedRenderItemData
+    {
+        return new SocialFeedRenderItemData(
+            provider: $item['provider'],
+            type: $item['type'],
+            text: $item['text'],
+            permalink: $item['permalink'],
+            mediaUrl: $item['mediaUrl'],
+            thumbnailUrl: $item['thumbnailUrl'],
+            authorName: $item['authorName'],
+            authorAvatarUrl: $item['authorAvatarUrl'],
+            publishedAt: $item['publishedAt'] === null ? null : CarbonImmutable::parse($item['publishedAt'])->setTimezone(config()->string('app.timezone')),
         );
     }
 
@@ -46,11 +87,13 @@ final class FetchSocialFeedRenderDataAction
         return is_array($decoded) ? array_values($decoded) : null;
     }
 
-    private function fetch(SocialFeedWidgetConfigData $config): SocialFeedRenderData
+    /** @return list<SocialFeedRenderItemData> */
+    private function fetch(SocialFeedWidgetConfigData $config): array
     {
         $item = new SocialFeedItem;
         $connection = new SocialFeedConnection;
-        $items = SocialFeedItem::query()
+
+        return array_values(SocialFeedItem::query()
             ->select([
                 'id',
                 'connection_id',
@@ -92,9 +135,7 @@ final class FetchSocialFeedRenderDataAction
                 publishedAt: $item->published_at,
             ))
             ->values()
-            ->all();
-
-        return new SocialFeedRenderData($config, $items);
+            ->all());
     }
 
     private function renderCacheTtlSeconds(): int
@@ -106,7 +147,7 @@ final class FetchSocialFeedRenderDataAction
 
     private function cacheKey(SocialFeedWidgetConfigData $config): string
     {
-        return 'capell-social-feeds.render.' . hash('sha256', json_encode([
+        return 'capell-social-feeds.render-items.' . hash('sha256', json_encode([
             'revision' => Cache::get(InvalidateSocialFeedRenderCacheAction::revisionKey($config->siteId)),
             'site_id' => $config->siteId,
             'connection_id' => $config->connectionId,

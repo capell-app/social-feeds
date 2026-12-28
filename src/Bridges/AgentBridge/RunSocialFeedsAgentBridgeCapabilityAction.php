@@ -7,13 +7,11 @@ namespace Capell\SocialFeeds\Bridges\AgentBridge;
 use Capell\AgentBridge\Contracts\CapellAgentBridgeCapabilityAction;
 use Capell\AgentBridge\Data\CapabilityInvocationData;
 use Capell\AgentBridge\Data\CapabilityResultData;
-use Capell\Core\Support\Permissions\PermissionTeamContext;
+use Capell\AgentBridge\Support\AgentBridgeRecordAccess;
 use Capell\SocialFeeds\Actions\RedactSocialFeedSyncErrorAction;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 use Override;
 use RuntimeException;
 
@@ -22,7 +20,7 @@ use RuntimeException;
  *
  * A connection is listed only when the user the token acts as passes the same
  * SocialFeedConnectionPolicy view check the admin list uses, in the permission team
- * of that connection's site. Credentials, tokens and the reconnect fingerprint are
+ * of that connection's site and within the sites the token is limited to. Credentials, tokens and the reconnect fingerprint are
  * never read into the output, and the last sync error is redacted again on the way out.
  */
 final class RunSocialFeedsAgentBridgeCapabilityAction implements CapellAgentBridgeCapabilityAction
@@ -57,6 +55,7 @@ final class RunSocialFeedsAgentBridgeCapabilityAction implements CapellAgentBrid
         $limit = min(50, max(1, $this->intPayload($invocation, 'limit') ?? 20));
         $siteId = $this->intPayload($invocation, 'site_id');
         $query = SocialFeedConnection::query()->withCount('items')->orderBy('id');
+        AgentBridgeRecordAccess::constrainToReachableSites($query, $user);
 
         if ($siteId !== null) {
             $query->where('site_id', $siteId);
@@ -90,11 +89,7 @@ final class RunSocialFeedsAgentBridgeCapabilityAction implements CapellAgentBrid
 
     private function canView(Authenticatable $user, SocialFeedConnection $connection): bool
     {
-        return (bool) PermissionTeamContext::run(
-            $connection->site_id,
-            static fn (): bool => Gate::forUser($user)->allows('view', $connection),
-            $user instanceof Model ? $user : null,
-        );
+        return AgentBridgeRecordAccess::allows($user, 'view', $connection);
     }
 
     /**
