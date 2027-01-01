@@ -7,7 +7,7 @@
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
     "launchStatus": "preview",
-    "description": "Shows recent posts from Bluesky, YouTube, Instagram or an RSS or Atom address on a page as a list, slideshow, carousel or paginated set.",
+    "description": "Shows recent posts from Bluesky, YouTube, Instagram or an RSS or Atom address on a page as a grid or a list.",
     "product": {
         "tier": "free",
         "bundle": "marketing-growth",
@@ -104,7 +104,8 @@
                 "2026_06_04_000003_create_social_feed_oauth_states_table",
                 "2026_07_09_000001_add_render_index_to_social_feed_items_table",
                 "2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds",
-                "2026_11_15_000001_add_moderation_to_social_feeds"
+                "2026_11_15_000001_add_moderation_to_social_feeds",
+                "2026_12_30_000010_index_the_columns_social_feeds_looks_up"
             ]
         }
     ],
@@ -288,14 +289,14 @@
         "privateDocsRequested": false
     },
     "marketplace": {
-        "summary": "Your latest Bluesky, YouTube and Instagram posts, or those of any site that lists them at a web address, show on your pages in the layout you pick.",
-        "description": "Bring your Bluesky, YouTube and Instagram posts onto your pages, or posts from any site that lists them at a web address. Add a connection, fetch the posts from the admin or on a schedule, and place a block on a page with the layout, post count and details you want. Pages show saved copies, and access to connections follows each person's assigned sites.",
+        "summary": "Your latest Bluesky, YouTube and Instagram posts, or those of any site that lists them at a web address, show on your pages as a grid or a list.",
+        "description": "Bring your Bluesky, YouTube and Instagram posts onto your pages, or posts from any site that lists them at a web address. Add a connection, fetch the posts from the admin or on a schedule, and place a block on a page as a grid or a list, with the post count and details you want. Pages show saved copies, and access to connections follows each person's assigned sites.",
         "problem": "I keep copying our latest Bluesky, YouTube and Instagram posts onto the site by hand.",
-        "outcome": "Pages show your latest Bluesky, YouTube and Instagram posts, or another site's, in the layout editors pick.",
+        "outcome": "Pages show your latest Bluesky, YouTube and Instagram posts, or another site's, as a grid or a list.",
         "faq": [
             {
                 "question": "What do I need to connect Bluesky, YouTube or Instagram?",
-                "answer": "Bluesky needs only the account's handle. YouTube needs a channel ID and an API key. Instagram needs a long-lived access token from a professional account, which a fetch in the 14 days before it expires renews, and it lapses if no fetch runs in that time."
+                "answer": "Bluesky needs only the account's handle. YouTube needs a channel ID and an API key. Instagram needs a long-lived access token from a professional account, which is renewed by itself in the 14 days before it expires."
             },
             {
                 "question": "Do my visitors' browsers contact the social network?",
@@ -307,10 +308,15 @@
             },
             {
                 "question": "What happens when a post is removed at its source?",
-                "answer": "It stays on your page, because a fetch never removes a post that its source has removed. Each connection keeps its newest 200 saved posts, and an editor can hide any post."
+                "answer": "It stays on your page, because a fetch never removes a post that its source has removed. Each connection keeps its newest 200 saved posts and those you pinned, and an editor can hide any post."
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/social-feeds-close-up.webp",
+                "alt": "List of posts brought in from a feed, with the text of one post picked out.",
+                "caption": "Recent posts from your feeds are collected in one place, ready for your pages."
+            },
             {
                 "path": "docs/assets/marketplace/extension-card.svg",
                 "alt": "Social Feeds listing card with three numbered steps beside two small admin windows",
@@ -335,6 +341,13 @@
         "categories": ["admin", "console", "frontend", "growth"]
     },
     "contributionTraceability": {
-        "deferredContributions": []
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "builder-block",
+                "key": "builder-block:Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                "providerBucket": "admin"
+            }
+        ]
     }
 }

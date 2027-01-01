@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\SocialFeeds\Actions;
 
+use Capell\SocialFeeds\Contracts\SocialFeedProvider;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Support\SocialFeedProviderRegistry;
@@ -38,17 +39,18 @@ final class RenewExpiringSocialFeedCredentialsAction
         $due = 0;
 
         SocialFeedConnection::query()
-            ->where('status', SocialFeedConnectionStatus::Connected)
+            // One failed fetch marks a connection as Error. Its token still runs out, so it is tried again the next day.
+            ->whereIn('status', [SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Error])
             ->orderBy('id')
             ->each(function (SocialFeedConnection $connection) use (&$due): void {
                 $provider = $this->providers->get($connection->provider);
 
-                if ($provider === null || ! $this->refresh->isDueFor($connection, $provider)) {
+                if (! $provider instanceof SocialFeedProvider || $connection->needsReconnect() || ! $this->refresh->isDueFor($connection, $provider)) {
                     return;
                 }
 
                 $due++;
-                $this->sync->sync($connection);
+                $this->sync->sync($connection, retryFailed: true);
             });
 
         return $due;

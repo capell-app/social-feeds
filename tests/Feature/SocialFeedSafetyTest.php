@@ -36,7 +36,7 @@ it('rejects oversized feeds even without a truthful content length', function (?
 
     expect(SyncSocialFeedConnectionAction::make()->sync($connection)->outcome)->toBe(SocialFeedSyncOutcome::Failed)
         ->and(SocialFeedItem::query()->count())->toBe(0)
-        ->and($connection->refresh()->last_sync_error)->toContain('byte limit');
+        ->and($connection->refresh()->last_sync_error)->toBe(__('capell-social-feeds::package.errors.too_large'));
 })->with(['missing length' => [null], 'lying length' => ['1'], 'declared length' => ['10000']]);
 
 it('rejects unsafe URLs in every media field at the persistence boundary', function (string $url): void {
@@ -80,9 +80,9 @@ it('renders external media as a placeholder without contacting its host', functi
         externalId: 'media',
         type: SocialFeedItemType::Image,
         text: 'Photo',
+        permalink: 'https://third-party.test/post',
         mediaUrl: 'https://third-party.test/photo.jpg',
         thumbnailUrl: 'https://third-party.test/thumbnail.jpg',
-        permalink: 'https://third-party.test/post',
     )]);
     $feed = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState([], siteId: (int) $site->getKey()));
     $html = view('capell-social-feeds::blocks.social-feed', ['feed' => $feed])->render();

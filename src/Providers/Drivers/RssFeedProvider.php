@@ -17,6 +17,7 @@ use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Support\SocialFeedResponseFilter;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +31,8 @@ use Throwable;
 
 final class RssFeedProvider implements SocialFeedProvider
 {
+    private const int COLUMN_LENGTH = 255;
+
     #[Override]
     public function key(): string
     {
@@ -101,18 +104,22 @@ final class RssFeedProvider implements SocialFeedProvider
                 fclose($buffer);
             }
             if ($budget->exceeded || ($exception instanceof OutboundRequestRefusedException && $exception->reason === OutboundRequestRefusedException::REASON_SIZE)) {
-                throw new RuntimeException('Social feed response exceeds the byte limit.', previous: $exception);
+                throw new RuntimeException(__('capell-social-feeds::package.errors.too_large'), previous: $exception);
             }
             if ($exception instanceof OutboundRequestRefusedException) {
                 throw new InvalidArgumentException($exception->reason === OutboundRequestRefusedException::REASON_UNRESOLVED
-                    ? 'Social feed URL host could not be resolved.'
-                    : 'Social feed URL host is not allowed.', previous: $exception);
+                    ? __('capell-social-feeds::package.errors.host_unknown')
+                    : __('capell-social-feeds::package.errors.host_not_allowed'), previous: $exception);
             }
+
+            // Its message names the whole address, which can carry a private key, and what is thrown here goes to the log.
+            throw_if($exception instanceof ConnectionException, RuntimeException::class, __('capell-social-feeds::package.errors.unreachable'));
 
             throw $exception;
         }
-        throw_if($budget->exceeded, RuntimeException::class, 'Social feed response exceeds the byte limit.');
+        throw_if($budget->exceeded, RuntimeException::class, __('capell-social-feeds::package.errors.too_large'));
 
+        throw_if($response->redirect(), RuntimeException::class, __('capell-social-feeds::package.errors.moved'));
         throw_unless($response->successful(), RuntimeException::class, __('capell-social-feeds::package.errors.http_failed', ['status' => $response->status()]));
 
         // Read at most the limit plus one byte too: HTTP fakes/custom handlers may not use the sink.
@@ -124,7 +131,7 @@ final class RssFeedProvider implements SocialFeedProvider
         try {
             while (! $stream->eof()) {
                 $body .= $stream->read(min(8192, $maxBytes + 1 - strlen($body)));
-                throw_if(strlen($body) > $maxBytes, RuntimeException::class, 'Social feed response exceeds the byte limit.');
+                throw_if(strlen($body) > $maxBytes, RuntimeException::class, __('capell-social-feeds::package.errors.too_large'));
             }
         } finally {
             $stream->close();
@@ -156,13 +163,13 @@ final class RssFeedProvider implements SocialFeedProvider
     {
         $parts = parse_url($url);
 
-        throw_if(! is_array($parts), InvalidArgumentException::class, 'Social feed URL must be an absolute HTTP URL.');
+        throw_if(! is_array($parts), InvalidArgumentException::class, __('capell-social-feeds::package.errors.address_invalid'));
 
         $scheme = is_string($parts['scheme'] ?? null) ? strtolower($parts['scheme']) : null;
         $host = is_string($parts['host'] ?? null) ? strtolower($parts['host']) : null;
 
-        throw_if(! in_array($scheme, ['https', 'http'], true) || $host === null || $host === '', InvalidArgumentException::class, 'Social feed URL must be an absolute HTTP URL.');
-        throw_if(! (bool) config('capell-social-feeds.allow_private_feed_urls', false) && $this->isPrivateHostLabel($host), InvalidArgumentException::class, 'Social feed URL host is not allowed.');
+        throw_if(! in_array($scheme, ['https', 'http'], true) || $host === null || $host === '', InvalidArgumentException::class, __('capell-social-feeds::package.errors.address_invalid'));
+        throw_if(! (bool) config('capell-social-feeds.allow_private_feed_urls', false) && $this->isPrivateHostLabel($host), InvalidArgumentException::class, __('capell-social-feeds::package.errors.host_not_allowed'));
 
         $port = $parts['port'] ?? null;
 
@@ -199,7 +206,7 @@ final class RssFeedProvider implements SocialFeedProvider
             ->withoutRedirecting()
             ->withOptions([
                 'on_headers' => static function (ResponseInterface $response) use ($maxBytes): void {
-                    throw_if((int) $response->getHeaderLine('Content-Length') > $maxBytes, RuntimeException::class, 'Social feed response exceeds the byte limit.');
+                    throw_if((int) $response->getHeaderLine('Content-Length') > $maxBytes, RuntimeException::class, __('capell-social-feeds::package.errors.too_large'));
                 },
             ]);
     }
@@ -250,16 +257,18 @@ final class RssFeedProvider implements SocialFeedProvider
             $guid = trim((string) $item->guid);
             $description = trim(strip_tags((string) $item->description));
             $mediaUrl = $this->firstMediaUrl($item);
+            $text = trim((string) $item->title) ?: $description;
+            $published = trim((string) $item->pubDate);
 
             $items[] = new SocialFeedPostData(
-                externalId: $guid !== '' ? $guid : ($link ?? Str::uuid()->toString()),
+                externalId: $this->externalId($guid, $link, $published . "\n" . $text),
                 type: $mediaUrl !== null ? SocialFeedItemType::Image : ($link !== null ? SocialFeedItemType::Link : SocialFeedItemType::Text),
-                text: trim((string) $item->title) ?: $description,
+                text: $text,
                 permalink: $link,
                 mediaUrl: $mediaUrl,
                 thumbnailUrl: $mediaUrl,
-                authorName: trim((string) $item->author) ?: $fallbackAuthor,
-                publishedAt: $this->parseDate((string) $item->pubDate),
+                authorName: $this->authorName((string) $item->author, $fallbackAuthor),
+                publishedAt: $this->parseDate($published),
                 raw: ['source' => 'rss'],
             );
         }
@@ -277,15 +286,16 @@ final class RssFeedProvider implements SocialFeedProvider
         foreach ($feed->entry as $entry) {
             $link = $this->atomLink($entry);
             $id = trim((string) $entry->id);
-            $summary = trim(strip_tags((string) ($entry->summary ?: $entry->content)));
+            $text = trim((string) $entry->title) ?: trim(strip_tags((string) ($entry->summary ?: $entry->content)));
+            $published = trim((string) ($entry->published ?: $entry->updated));
 
             $items[] = new SocialFeedPostData(
-                externalId: $id !== '' ? $id : ($link ?? Str::uuid()->toString()),
+                externalId: $this->externalId($id, $link, $published . "\n" . $text),
                 type: $link !== null ? SocialFeedItemType::Link : SocialFeedItemType::Text,
-                text: trim((string) $entry->title) ?: $summary,
+                text: $text,
                 permalink: $link,
-                authorName: trim((string) $entry->author->name) ?: $fallbackAuthor,
-                publishedAt: $this->parseDate((string) ($entry->published ?: $entry->updated)),
+                authorName: $this->authorName((string) $entry->author->name, $fallbackAuthor),
+                publishedAt: $this->parseDate($published),
                 raw: ['source' => 'atom'],
             );
         }
@@ -293,12 +303,31 @@ final class RssFeedProvider implements SocialFeedProvider
         return $items;
     }
 
+    /**
+     * What tells a post apart from the others at the next fetch. An address longer than its column is kept as its digest;
+     * a post with neither ID nor address is known by its date and words.
+     */
+    private function externalId(string $id, ?string $link, string $content): string
+    {
+        $externalId = $id !== '' ? $id : ($link ?? hash('sha256', $content));
+
+        return mb_strlen($externalId) > self::COLUMN_LENGTH ? hash('sha256', $externalId) : $externalId;
+    }
+
+    private function authorName(string $author, string $fallback): string
+    {
+        return mb_substr(trim($author) ?: $fallback, 0, self::COLUMN_LENGTH);
+    }
+
     private function firstMediaUrl(SimpleXMLElement $item): ?string
     {
-        if (property_exists($item, 'enclosure') && $item->enclosure !== null) {
-            $url = (string) $item->enclosure->attributes()['url'];
+        foreach ($item->enclosure as $enclosure) {
+            $type = strtolower((string) $enclosure->attributes()['type']);
 
-            return $this->sanitizePublicHttpUrl($url);
+            // A podcast's sound file, or a document, is neither a picture nor a video.
+            if ($type === '' || Str::startsWith($type, ['image/', 'video/'])) {
+                return $this->sanitizePublicHttpUrl((string) $enclosure->attributes()['url']);
+            }
         }
 
         $media = $item->children('media', true);

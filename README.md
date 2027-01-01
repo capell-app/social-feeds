@@ -2,9 +2,9 @@
 
 <!-- prettier-ignore-start -->
 
-Visitors to your site see your latest Bluesky posts, YouTube uploads or Instagram posts on the page, without an editor copying them across. Any other site that lists its latest posts at a web address works too. They appear as a list, slideshow, carousel or paginated set.
+Visitors to your site see your latest Bluesky posts, YouTube uploads or Instagram posts on the page, without an editor copying them across. Any other site that lists its latest posts at a web address works too. They appear as a grid of cards or as a list.
 
-Bluesky needs only the account's handle, YouTube a channel ID and an API key, and Instagram a long-lived access token from a professional account. For other sites an editor pastes the web address into a connection. A connection belongs to one site, and one without a site never shows on a page. A button on each connection gets the latest posts, and an hourly fetch stays off until a developer turns it on. The Instagram token lapses after 60 days, and a fetch renews it only in its last 14. A post stays on the page after its source removes it, until 200 newer posts replace it.
+Bluesky needs only the account's handle, YouTube a channel ID and an API key, and Instagram a long-lived access token from a professional account. For other sites an editor pastes the web address into a connection. A connection belongs to one site, and one without a site never shows on a page. A button on each connection gets the latest posts, and an hourly fetch stays off until a developer turns it on. The Instagram token lasts 60 days and is renewed by itself in its last 14. A post stays on the page after its source removes it, until 200 newer posts replace it.
 
 Visitors read the saved copy, and their browsers never contact the source for the text. A photo or video shows as a link to the original site, and nothing loads from there until someone clicks. Editors can pin or hide a post and block words. Add the block to a page, choose the layout and how many to show, and visitors see your newest posts there.
 
@@ -39,16 +39,17 @@ The provider registry and typed feed data separate network retrieval from synchr
 
 ## Screens And Workflow
 
-![Social feed carousel widget](docs/screenshots/social-feed-carousel-widget.png)
+![Social feed on a page](docs/screenshots/social-feed-carousel-widget.png)
 
 ![RSS feed sync and cached items](docs/screenshots/social-feed-rss-sync.png)
 
-- Social feed carousel widget (frontend).
+- Social feed on a page (frontend).
 - RSS feed sync and cached items (admin).
 - Provider registry extension surface (shared).
 - Social feed connection setup (admin).
 - Social feed empty public state (frontend).
 - RSS feed sync and cached items with admin sidebar menu open (admin).
+- Close-up of the posts brought in from a feed (admin).
 
 ## Install Impact
 

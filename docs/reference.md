@@ -44,6 +44,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 - `packages/social-feeds/database/migrations/2026_07_09_000001_add_render_index_to_social_feed_items_table.php`
 - `packages/social-feeds/database/migrations/2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`
 - `packages/social-feeds/database/migrations/2026_11_15_000001_add_moderation_to_social_feeds.php`
+- `packages/social-feeds/database/migrations/2026_12_30_000010_index_the_columns_social_feeds_looks_up.php`
 
 ### Models
 
@@ -53,6 +54,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Filament classes
 
+- `SocialFeedBuilderBlock`
 - `SocialFeedsCluster`
 - `CreateSocialFeedConnection`
 - `EditSocialFeedConnection`
@@ -82,9 +84,11 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 - `InvalidateSocialFeedRenderCacheAction`
 - `NotifySocialFeedReconnectRequiredAction`
 - `PinSocialFeedItemAction`
+- `PrepareSocialFeedBlocksAction`
 - `RedactSocialFeedSyncErrorAction`
 - `RefreshSocialFeedCredentialsAction`
 - `RenewExpiringSocialFeedCredentialsAction`
+- `ResolveSocialFeedConnectionOptionsAction`
 - `SeedSocialFeedsScreenshotFixtureAction`
 - `SyncSocialFeedConnectionAction`
 - `SyncSocialFeedConnectionsAction`
@@ -153,7 +157,7 @@ Social Feeds is an **Available** Capell package in the **Capell Marketing & Grow
 - Required tables: `social_feed_connections`, `social_feed_items`, `social_feed_oauth_states`.
 - Models: `SocialFeedConnection`, `SocialFeedItem`, `SocialFeedOAuthState`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_06_04_000001_create_social_feed_connections_table.php`, `2026_06_04_000002_create_social_feed_items_table.php`, `2026_06_04_000003_create_social_feed_oauth_states_table.php`, `2026_07_09_000001_add_render_index_to_social_feed_items_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`, `2026_11_15_000001_add_moderation_to_social_feeds.php`.
+- Migration files: `2026_06_04_000001_create_social_feed_connections_table.php`, `2026_06_04_000002_create_social_feed_items_table.php`, `2026_06_04_000003_create_social_feed_oauth_states_table.php`, `2026_07_09_000001_add_render_index_to_social_feed_items_table.php`, `2026_10_04_000001_remove_implicit_timestamp_updates_from_social_feeds.php`, `2026_11_15_000001_add_moderation_to_social_feeds.php`, `2026_12_30_000010_index_the_columns_social_feeds_looks_up.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 

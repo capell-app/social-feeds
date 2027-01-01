@@ -9,7 +9,9 @@ use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\SocialFeeds\Actions\HideSocialFeedItemAction;
 use Capell\SocialFeeds\Actions\PinSocialFeedItemAction;
+use Capell\SocialFeeds\Enums\SocialFeedItemType;
 use Capell\SocialFeeds\Filament\Clusters\SocialFeedsCluster;
+use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\Pages\ListSocialFeedItems;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
@@ -24,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Override;
 
 final class SocialFeedItemResource extends Resource
@@ -50,8 +53,10 @@ final class SocialFeedItemResource extends Resource
     {
         return $table->columns([
             TextColumn::make('connection.name')->label(__('capell-social-feeds::package.fields.connection'))->searchable()->sortable(),
-            TextColumn::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->badge()->sortable(),
-            TextColumn::make('type')->label(__('capell-social-feeds::package.fields.type'))->badge()->sortable(),
+            TextColumn::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->badge()->sortable()
+                ->formatStateUsing(static fn (string $state): string => SocialFeedConnectionResource::providerOptions()[$state] ?? $state),
+            TextColumn::make('type')->label(__('capell-social-feeds::package.fields.type'))->badge()->sortable()
+                ->formatStateUsing(static fn (string $state): string => SocialFeedItemType::tryFrom($state) === null ? $state : Lang::string('capell-social-feeds::package.types.' . $state)),
             TextColumn::make('text')->label(__('capell-social-feeds::package.fields.text'))->limit(96)->searchable(),
             TextColumn::make('author_name')->label(__('capell-social-feeds::package.fields.author'))->searchable()->toggleable(),
             TextColumn::make('published_at')->label(__('capell-social-feeds::package.fields.published_at'))->dateTime()->sortable(),

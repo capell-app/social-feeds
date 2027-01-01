@@ -6,6 +6,7 @@ namespace Capell\SocialFeeds\Support;
 
 use Capell\Core\Support\Http\OutboundHttpRetry;
 use Capell\SocialFeeds\Exceptions\SocialFeedRequestException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use JsonException;
@@ -33,23 +34,29 @@ final class SocialFeedJsonClient
         $maxBytes = config('capell-social-feeds.max_response_bytes', 2 * 1024 * 1024);
         throw_unless(is_int($maxBytes) && $maxBytes > 0, InvalidArgumentException::class, 'Social feed response limit must be a positive number of bytes.');
 
-        $response = OutboundHttpRetry::fromConfig('capell-social-feeds.http')
-            ->apply(
-                Http::timeout(config()->integer('capell-social-feeds.http_timeout', 10))
-                    ->connectTimeout(config()->integer('capell-social-feeds.http_connect_timeout', 3))
-                    ->withoutRedirecting()
-                    ->withHeaders($headers)
-                    ->withOptions([
-                        'on_headers' => static function (ResponseInterface $response) use ($maxBytes): void {
-                            throw_if((int) $response->getHeaderLine('Content-Length') > $maxBytes, RuntimeException::class, 'Social feed response exceeds the byte limit.');
-                        },
-                    ])
-                    ->acceptJson(),
-            )
-            ->get($url, $query);
+        try {
+            $response = OutboundHttpRetry::fromConfig('capell-social-feeds.http')
+                ->apply(
+                    Http::timeout(config()->integer('capell-social-feeds.http_timeout', 10))
+                        ->connectTimeout(config()->integer('capell-social-feeds.http_connect_timeout', 3))
+                        ->withoutRedirecting()
+                        ->withHeaders($headers)
+                        ->withOptions([
+                            'on_headers' => static function (ResponseInterface $response) use ($maxBytes): void {
+                                throw_if((int) $response->getHeaderLine('Content-Length') > $maxBytes, RuntimeException::class, __('capell-social-feeds::package.errors.too_large'));
+                            },
+                        ])
+                        ->acceptJson(),
+                )
+                ->get($url, $query);
+        } catch (ConnectionException) {
+            // Its message names the whole address, and Instagram's address carries the access token. Whatever is thrown
+            // from here is written to the log, so the original is not kept as the previous exception either.
+            throw new RuntimeException(__('capell-social-feeds::package.errors.unreachable'));
+        }
 
         $body = $response->body();
-        throw_if(strlen($body) > $maxBytes, RuntimeException::class, 'Social feed response exceeds the byte limit.');
+        throw_if(strlen($body) > $maxBytes, RuntimeException::class, __('capell-social-feeds::package.errors.too_large'));
 
         // The status goes in the message; the URL and query string, which may carry a token, never do.
         if (! $response->successful()) {
@@ -69,8 +76,8 @@ final class SocialFeedJsonClient
 
         try {
             $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new RuntimeException(__('capell-social-feeds::package.errors.invalid_json'), previous: $exception);
+        } catch (JsonException $jsonException) {
+            throw new RuntimeException(__('capell-social-feeds::package.errors.invalid_json'), $jsonException->getCode(), previous: $jsonException);
         }
 
         throw_unless(is_array($decoded), RuntimeException::class, __('capell-social-feeds::package.errors.invalid_json'));

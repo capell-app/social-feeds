@@ -9,6 +9,7 @@ use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Support\SocialFeedProviderRegistry;
 use Capell\SocialFeeds\Tests\TestCase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 uses(TestCase::class);
@@ -24,7 +25,7 @@ function nativeConnection(string $provider, array $credentials): SocialFeedConne
     ]);
 }
 
-it('reads an account\'s own posts from Bluesky, skipping reposts', function (): void {
+it("reads an account's own posts from Bluesky, skipping reposts", function (): void {
     Http::fake([
         'https://public.api.bsky.app/*' => Http::response(['feed' => [
             ['post' => [
@@ -56,7 +57,7 @@ it('reads an account\'s own posts from Bluesky, skipping reposts', function (): 
     Http::assertSent(static fn ($request): bool => str_contains($request->url(), 'actor=studio.bsky.social'));
 });
 
-it('reads a channel\'s uploads from YouTube with the key in a header, never the address', function (): void {
+it("reads a channel's uploads from YouTube with the key in a header, never the address", function (): void {
     Http::fake([
         'https://www.googleapis.com/youtube/v3/playlistItems*' => Http::response(['items' => [[
             'snippet' => [
@@ -102,7 +103,7 @@ it('asks for the YouTube key to be replaced when YouTube rejects it, but not whe
         ->and($throttled->refresh()->needsReconnect())->toBeFalse();
 });
 
-it('reads an Instagram account\'s media with its access token', function (): void {
+it("reads an Instagram account's media with its access token", function (): void {
     Http::fake([
         'https://graph.instagram.com/refresh_access_token*' => Http::response(['access_token' => 'IGrefreshedToken0001', 'token_type' => 'bearer', 'expires_in' => 5184000]),
         'https://graph.instagram.com/me/media*' => Http::response(['data' => [
@@ -142,3 +143,19 @@ it('requires the credentials each native provider reads', function (string $prov
     'youtube channel' => ['youtube', ['api_key' => 'AIzaKey1234567890']],
     'instagram token' => ['instagram', []],
 ]);
+
+it('keeps the access token out of the error log when Instagram cannot be reached', function (): void {
+    config()->set('capell-social-feeds.http.retry_times', 1);
+    Exceptions::fake();
+    Http::fake(['https://graph.instagram.com/*' => Http::failedConnection(
+        'cURL error 28: Operation timed out for https://graph.instagram.com/me/media?access_token=IGsecretToken00001',
+    )]);
+    $connection = nativeConnection('instagram', ['access_token' => 'IGsecretToken00001']);
+
+    expect(resolve(SyncSocialFeedConnectionAction::class)->sync($connection)->outcome)->toBe(SocialFeedSyncOutcome::Failed)
+        ->and(Exceptions::reported())->not->toBeEmpty();
+
+    foreach (Exceptions::reported() as $reported) {
+        expect((string) $reported)->not->toContain('IGsecretToken00001');
+    }
+});

@@ -48,6 +48,10 @@ final class UpsertSocialFeedItemsAction
             return 0;
         }
 
+        // A feed can name one post twice, and one statement may write a row only once.
+        $rows = array_values(array_column($rows, null, 'external_id'));
+        $changed = $this->changesThePage($connection, $posts);
+
         SocialFeedItem::query()->upsert(
             $rows,
             ['connection_id', 'external_id'],
@@ -56,11 +60,39 @@ final class UpsertSocialFeedItemsAction
 
         $this->prune($connection);
 
-        InvalidateSocialFeedRenderCacheAction::run($connection->site_id);
-        // A render racing the transaction can repopulate from the old committed rows.
-        $connection->getConnection()->afterCommit(static fn () => InvalidateSocialFeedRenderCacheAction::run($connection->site_id));
+        // Clearing makes every page of the site again, so an hourly fetch that brings nothing new leaves them alone.
+        if ($changed) {
+            InvalidateSocialFeedRenderCacheAction::run($connection->site_id);
+            // A render racing the transaction can repopulate from the old committed rows.
+            $connection->getConnection()->afterCommit(static fn () => InvalidateSocialFeedRenderCacheAction::run($connection->site_id));
+        }
 
         return count($rows);
+    }
+
+    /**
+     * Whether a visitor would see a difference: a post that is new, or one with other words, another link, author or
+     * date. Networks give a picture a new address on every fetch, so only a picture that came or went counts.
+     *
+     * @param  array<int, SocialFeedPostData>  $posts
+     */
+    private function changesThePage(SocialFeedConnection $connection, array $posts): bool
+    {
+        $saved = $connection->items()
+            ->whereIn('external_id', array_map(static fn (SocialFeedPostData $post): string => $post->externalId, $posts))
+            ->get()
+            ->keyBy('external_id');
+
+        return array_any($posts, static function (SocialFeedPostData $post) use ($saved): bool {
+            $item = $saved->get($post->externalId);
+
+            return ! $item instanceof SocialFeedItem
+                || $item->text !== $post->text
+                || $item->permalink !== SocialFeedUrl::safe($post->permalink)
+                || $item->author_name !== $post->authorName
+                || $item->published_at?->getTimestamp() !== $post->publishedAt?->getTimestamp()
+                || ($item->media_url === null) !== (SocialFeedUrl::safe($post->mediaUrl) === null);
+        });
     }
 
     private function prune(SocialFeedConnection $connection): void
@@ -76,6 +108,8 @@ final class UpsertSocialFeedItemsAction
 
         $connection->items()
             ->when($keptIds->isNotEmpty(), static fn (Builder $query): Builder => $query->whereNotIn('id', $keptIds->all()))
+            // A pinned post stays first in the feed until someone unpins it, however old it gets.
+            ->whereNull('pinned_at')
             ->delete();
     }
 }

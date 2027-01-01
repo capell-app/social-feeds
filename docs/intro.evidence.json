@@ -20,7 +20,7 @@
         ]
     },
     {
-        "claim": "They appear as a list, slideshow, carousel or paginated set.",
+        "claim": "They appear as a grid of cards or as a list.",
         "evidence": [
             "src/Enums/SocialFeedLayout.php",
             "src/Blocks/SocialFeedBlockDefinitionProvider.php",
@@ -64,7 +64,7 @@
         ]
     },
     {
-        "claim": "The Instagram token lapses after 60 days, and a fetch renews it only in its last 14.",
+        "claim": "The Instagram token lasts 60 days and is renewed by itself in its last 14.",
         "evidence": [
             "src/Actions/RefreshSocialFeedCredentialsAction.php",
             "src/Providers/Drivers/InstagramFeedProvider.php",

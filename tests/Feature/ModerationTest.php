@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Events\FrontendSurrogateKeysInvalidated;
 use Capell\Core\Models\Site;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Actions\HideSocialFeedItemAction;
@@ -15,6 +16,7 @@ use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\TestCase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 
 uses(TestCase::class);
 
@@ -102,17 +104,18 @@ it('drops posts containing a blocked word, ignoring case, and fills the limit fr
     expect(renderedTexts($site, $connection))->toContain('Enter our GIVEAWAY now');
 });
 
-it('applies a connection\'s blocked words only to that connection', function (): void {
+it("applies a connection's blocked words only to that connection", function (): void {
     $site = Site::factory()->create();
     $strict = moderatedConnection($site, ['blocked_words' => ['offer'], 'name' => 'Strict']);
     $open = moderatedConnection($site, ['name' => 'Open']);
-    moderatedItem($strict, 's', 'Special offer', 0);
-    moderatedItem($open, 'o', 'Special offer', 0);
+    moderatedItem($strict, 's', 'Strict special offer', 0);
+    moderatedItem($open, 'o', 'Open special offer', 0);
 
     Cache::flush();
     $all = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState(['limit' => 10], (int) $site->getKey()))->items;
 
-    expect($all)->toHaveCount(1);
+    expect($all)->toHaveCount(1)
+        ->and($all[0]->text)->toBe('Open special offer');
 });
 
 it('keeps hidden and pinned choices when the same post is synced again', function (): void {
@@ -131,4 +134,46 @@ it('keeps hidden and pinned choices when the same post is synced again', functio
     expect($item->text)->toBe('Edited text')
         ->and($item->hidden_at)->not->toBeNull()
         ->and($item->pinned_at)->not->toBeNull();
+});
+
+it('makes the stored pages of the site again when a visitor would see a difference, and only then', function (string $change, bool $refreshes): void {
+    $site = Site::factory()->create();
+    $connection = moderatedConnection($site);
+    $post = new SocialFeedPostData(externalId: 'a', type: SocialFeedItemType::Text, text: 'First text');
+    UpsertSocialFeedItemsAction::run($connection, [$post]);
+    $item = SocialFeedItem::query()->sole();
+    Event::fake([FrontendSurrogateKeysInvalidated::class]);
+
+    match ($change) {
+        'same post' => UpsertSocialFeedItemsAction::run($connection, [$post]),
+        'edited post' => UpsertSocialFeedItemsAction::run($connection, [new SocialFeedPostData(externalId: 'a', type: SocialFeedItemType::Text, text: 'Other text')]),
+        'hidden post' => HideSocialFeedItemAction::run($item),
+        'blocked word' => $connection->update(['blocked_words' => ['first']]),
+        'deleted connection' => $connection->delete(),
+        default => $connection->update(['name' => 'Renamed']),
+    };
+
+    $keys = Event::dispatched(FrontendSurrogateKeysInvalidated::class)
+        ->flatMap(static fn (mixed $arguments): array => is_array($arguments) && ($arguments[0] ?? null) instanceof FrontendSurrogateKeysInvalidated ? $arguments[0]->surrogateKeys : [])
+        ->all();
+
+    expect(in_array('site-' . $site->getKey(), $keys, true))->toBe($refreshes);
+})->with([
+    ['same post', false],
+    ['renamed connection', false],
+    ['edited post', true],
+    ['hidden post', true],
+    ['blocked word', true],
+    ['deleted connection', true],
+]);
+
+it('keeps a pinned post when newer posts push out the old ones', function (): void {
+    config()->set('capell-social-feeds.retention_items', 1);
+    $connection = moderatedConnection(Site::factory()->create());
+    PinSocialFeedItemAction::run(moderatedItem($connection, 'pinned', 'Pinned', 30));
+    moderatedItem($connection, 'old', 'Old', 20);
+
+    UpsertSocialFeedItemsAction::run($connection, [new SocialFeedPostData(externalId: 'new', type: SocialFeedItemType::Text, text: 'New', publishedAt: now()->toImmutable())]);
+
+    expect(SocialFeedItem::query()->orderBy('external_id')->pluck('external_id')->all())->toBe(['new', 'pinned']);
 });

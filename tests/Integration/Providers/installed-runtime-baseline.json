@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
+                "commit": "20dab1351d3d4d88629301d63b9f4597a8468ed8",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
+                    "Providers/AdminServiceProvider.php": "0981848b375c32bf2f6da36af58e190797467339dbbabd4261a512c4bb925ad5",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "9c8e56c1ad9229b95c2d53cc61050e781ffae812c05b5cd12f03ce73916f7bf8"
+                    "Providers/SocialFeedsServiceProvider.php": "28ad74c4902a99ecf99b1a9f59bdc1173bdcdd91dcc8667dce3bd15dea910c37"
                 },
                 "configure": null
             },
@@ -49,6 +49,17 @@
                             {
                                 "abstract": "Capell\\SocialFeeds\\Contracts\\SocialFeedHostResolver",
                                 "concrete": "Capell\\SocialFeeds\\Support\\DnsSocialFeedHostResolver"
+                            }
+                        ],
+                        "shared": true
+                    },
+                    "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds",
+                                "concrete": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds"
                             }
                         ],
                         "shared": true
@@ -113,6 +124,29 @@
                         "Capell\\SocialFeeds\\Providers\\SocialFeedsServiceProvider",
                         "Capell\\SocialFeeds\\Providers\\MigrationMetadataServiceProvider",
                         "Capell\\SocialFeeds\\Providers\\AdminServiceProvider"
+                    ]
+                },
+                "listeners": {
+                    "Capell\\Frontend\\Events\\FrontendRenderPreparing": [
+                        [
+                            "<package>/src/Providers/SocialFeedsServiceProvider.php",
+                            "static Capell\\SocialFeeds\\Providers\\SocialFeedsServiceProvider(Capell\\Frontend\\Events\\FrontendRenderPreparing $event):void source=a88a9707a82ca99ea4e5a02ceb9b84de",
+                            []
+                        ]
+                    ],
+                    "eloquent.deleted: Capell\\SocialFeeds\\Models\\SocialFeedConnection": [
+                        [
+                            "<package>/src/Models/SocialFeedConnection.php",
+                            "static Capell\\SocialFeeds\\Models\\SocialFeedConnection(self $connection):void source=287ca3d856b5acc4d4dcfdbc682424cd",
+                            []
+                        ]
+                    ],
+                    "eloquent.updated: Capell\\SocialFeeds\\Models\\SocialFeedConnection": [
+                        [
+                            "<package>/src/Models/SocialFeedConnection.php",
+                            "static Capell\\SocialFeeds\\Models\\SocialFeedConnection(self $connection):void source=bec97bb57771401f44971ddbe947b5c2",
+                            []
+                        ]
                     ]
                 },
                 "manifest-health": [
@@ -188,6 +222,14 @@
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
+                    ],
+                    [
+                        "builder-block",
+                        "builder-block:Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                        "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
                     ]
                 ],
                 "receipts": {
@@ -201,6 +243,13 @@
                             "admin-resource",
                             "resource:SocialFeedItem:default",
                             "Capell\\SocialFeeds\\Filament\\Resources\\SocialFeedItems\\SocialFeedItemResource"
+                        ]
+                    ],
+                    "builder-block": [
+                        [
+                            "builder-block",
+                            "builder-block:Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                            "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
                         ]
                     ],
                     "model": [
@@ -290,28 +339,23 @@
                                     ],
                                     "defaultSettings": {
                                         "columns": 3,
-                                        "layout": "carousel",
-                                        "limit": 12,
-                                        "page_size": 6
+                                        "layout": "grid",
+                                        "limit": 12
                                     },
                                     "defaultVariant": [
                                         "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                         []
                                     ],
                                     "defaults": {
-                                        "aspect_ratio": "square",
-                                        "autoplay": false,
                                         "columns": 3,
                                         "empty_state": "hidden",
-                                        "layout": "carousel",
+                                        "layout": "grid",
                                         "limit": 12,
                                         "media_alt_strategy": "auto",
-                                        "page_size": 6,
                                         "show_author": true,
                                         "show_caption": true,
                                         "show_date": true,
-                                        "show_media": true,
-                                        "transition_ms": 450
+                                        "show_media": true
                                     },
                                     "demoContentProvider": null,
                                     "deprecated": false,
@@ -386,16 +430,14 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": "carousel",
+                                                "default": "grid",
                                                 "group": "layout",
                                                 "helpTextKey": null,
                                                 "key": "layout",
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.layout",
                                                 "options": {
-                                                    "carousel": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list",
-                                                    "paginated": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
-                                                    "slideshow": "capell-social-feeds::package.blocks.social_feed.variants.slideshow"
+                                                    "grid": "capell-social-feeds::package.blocks.social_feed.variants.grid",
+                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list"
                                                 },
                                                 "order": 30,
                                                 "responsiveFallback": [],
@@ -415,23 +457,6 @@
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.limit",
                                                 "options": [],
                                                 "order": 40,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 6,
-                                                "group": "layout",
-                                                "helpTextKey": null,
-                                                "key": "page_size",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.page_size",
-                                                "options": [],
-                                                "order": 50,
                                                 "responsiveFallback": [],
                                                 "type": "number",
                                                 "visibleWhen": []
@@ -527,62 +552,6 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": false,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "autoplay",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.autoplay",
-                                                "options": [],
-                                                "order": 110,
-                                                "responsiveFallback": [],
-                                                "type": "boolean",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 450,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "transition_ms",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.transition_ms",
-                                                "options": [],
-                                                "order": 120,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": "square",
-                                                "group": "media",
-                                                "helpTextKey": null,
-                                                "key": "aspect_ratio",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.aspect_ratio",
-                                                "options": {
-                                                    "landscape": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.landscape",
-                                                    "natural": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.natural",
-                                                    "portrait": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.portrait",
-                                                    "square": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.square"
-                                                },
-                                                "order": 130,
-                                                "responsiveFallback": [],
-                                                "type": "select",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
                                                 "default": "auto",
                                                 "group": "media",
                                                 "helpTextKey": null,
@@ -645,48 +614,14 @@
                                                 "accessibilityRules": [],
                                                 "allowedSettings": [],
                                                 "defaultSettings": {
-                                                    "layout": "slideshow"
+                                                    "layout": "grid"
                                                 },
                                                 "descriptionKey": null,
                                                 "key": [
                                                     "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                                     []
                                                 ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.slideshow",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "carousel"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "paginated"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
+                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.grid",
                                                 "responsiveFallback": []
                                             }
                                         ]
@@ -696,11 +631,32 @@
                             ]
                         }
                     },
+                    "Capell\\BlockLibrary\\Support\\BuilderBlockRegistry": {
+                        "definitions": {
+                            "social-feed": {
+                                "admin.filament": "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
+                            }
+                        }
+                    },
                     "Capell\\Core\\Support\\CapellCoreManager": {
                         "models": {
                             "SocialFeedConnection": "Capell\\SocialFeeds\\Models\\SocialFeedConnection",
                             "SocialFeedItem": "Capell\\SocialFeeds\\Models\\SocialFeedItem",
                             "SocialFeedOAuthState": "Capell\\SocialFeeds\\Models\\SocialFeedOAuthState"
+                        },
+                        "vendorAssets": {
+                            "tailwind_import": [
+                                [
+                                    "Capell\\Core\\Data\\VendorAssetData",
+                                    {
+                                        "condition": null,
+                                        "packageName": "capell-app/social-feeds",
+                                        "secondaryValue": null,
+                                        "type": "tailwind_import",
+                                        "value": "resources/css/social-feed.css"
+                                    }
+                                ]
+                            ]
                         }
                     },
                     "Capell\\Core\\Support\\Migration\\MigrationRootRegistry": {
@@ -779,6 +735,18 @@
                         "Capell\\SocialFeeds\\Support\\DefaultSocialFeedProviderProvider"
                     ]
                 },
+                "vendor-assets": [
+                    [
+                        "Capell\\Core\\Data\\VendorAssetData",
+                        {
+                            "condition": null,
+                            "packageName": "capell-app/social-feeds",
+                            "secondaryValue": null,
+                            "type": "tailwind_import",
+                            "value": "resources/css/social-feed.css"
+                        }
+                    ]
+                ],
                 "views": {
                     "capell-social-feeds": ["<package>/resources/views"]
                 }
@@ -792,6 +760,17 @@
                             {
                                 "abstract": "Capell\\SocialFeeds\\Contracts\\SocialFeedHostResolver",
                                 "concrete": "Capell\\SocialFeeds\\Support\\DnsSocialFeedHostResolver"
+                            }
+                        ],
+                        "shared": true
+                    },
+                    "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds",
+                                "concrete": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds"
                             }
                         ],
                         "shared": true
@@ -897,28 +876,23 @@
                                     ],
                                     "defaultSettings": {
                                         "columns": 3,
-                                        "layout": "carousel",
-                                        "limit": 12,
-                                        "page_size": 6
+                                        "layout": "grid",
+                                        "limit": 12
                                     },
                                     "defaultVariant": [
                                         "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                         []
                                     ],
                                     "defaults": {
-                                        "aspect_ratio": "square",
-                                        "autoplay": false,
                                         "columns": 3,
                                         "empty_state": "hidden",
-                                        "layout": "carousel",
+                                        "layout": "grid",
                                         "limit": 12,
                                         "media_alt_strategy": "auto",
-                                        "page_size": 6,
                                         "show_author": true,
                                         "show_caption": true,
                                         "show_date": true,
-                                        "show_media": true,
-                                        "transition_ms": 450
+                                        "show_media": true
                                     },
                                     "demoContentProvider": null,
                                     "deprecated": false,
@@ -993,16 +967,14 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": "carousel",
+                                                "default": "grid",
                                                 "group": "layout",
                                                 "helpTextKey": null,
                                                 "key": "layout",
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.layout",
                                                 "options": {
-                                                    "carousel": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list",
-                                                    "paginated": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
-                                                    "slideshow": "capell-social-feeds::package.blocks.social_feed.variants.slideshow"
+                                                    "grid": "capell-social-feeds::package.blocks.social_feed.variants.grid",
+                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list"
                                                 },
                                                 "order": 30,
                                                 "responsiveFallback": [],
@@ -1022,23 +994,6 @@
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.limit",
                                                 "options": [],
                                                 "order": 40,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 6,
-                                                "group": "layout",
-                                                "helpTextKey": null,
-                                                "key": "page_size",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.page_size",
-                                                "options": [],
-                                                "order": 50,
                                                 "responsiveFallback": [],
                                                 "type": "number",
                                                 "visibleWhen": []
@@ -1134,62 +1089,6 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": false,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "autoplay",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.autoplay",
-                                                "options": [],
-                                                "order": 110,
-                                                "responsiveFallback": [],
-                                                "type": "boolean",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 450,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "transition_ms",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.transition_ms",
-                                                "options": [],
-                                                "order": 120,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": "square",
-                                                "group": "media",
-                                                "helpTextKey": null,
-                                                "key": "aspect_ratio",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.aspect_ratio",
-                                                "options": {
-                                                    "landscape": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.landscape",
-                                                    "natural": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.natural",
-                                                    "portrait": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.portrait",
-                                                    "square": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.square"
-                                                },
-                                                "order": 130,
-                                                "responsiveFallback": [],
-                                                "type": "select",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
                                                 "default": "auto",
                                                 "group": "media",
                                                 "helpTextKey": null,
@@ -1252,48 +1151,14 @@
                                                 "accessibilityRules": [],
                                                 "allowedSettings": [],
                                                 "defaultSettings": {
-                                                    "layout": "slideshow"
+                                                    "layout": "grid"
                                                 },
                                                 "descriptionKey": null,
                                                 "key": [
                                                     "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                                     []
                                                 ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.slideshow",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "carousel"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "paginated"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
+                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.grid",
                                                 "responsiveFallback": []
                                             }
                                         ]
@@ -1301,6 +1166,13 @@
                                     "view": "capell-social-feeds::blocks.social-feed"
                                 }
                             ]
+                        }
+                    },
+                    "Capell\\BlockLibrary\\Support\\BuilderBlockRegistry": {
+                        "definitions": {
+                            "social-feed": {
+                                "admin.filament": "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
+                            }
                         }
                     },
                     "Capell\\Core\\Support\\Migration\\MigrationRootRegistry": {
@@ -1379,11 +1251,11 @@
         "sync-enabled": {
             "source": {
                 "ref": "HEAD",
-                "commit": "3c096a9940bb7f6d79d427014b15d6d3c7b7fcd2",
+                "commit": "20dab1351d3d4d88629301d63b9f4597a8468ed8",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "c735122f83b572f2d1ccaf4fca9decd41c30248e33dac2a404928d205daab609",
+                    "Providers/AdminServiceProvider.php": "0981848b375c32bf2f6da36af58e190797467339dbbabd4261a512c4bb925ad5",
                     "Providers/MigrationMetadataServiceProvider.php": "f492673e891577fa6a11855507fd0c646addbc49cb0eafc1275bbffc6fdb0ea5",
-                    "Providers/SocialFeedsServiceProvider.php": "9c8e56c1ad9229b95c2d53cc61050e781ffae812c05b5cd12f03ce73916f7bf8"
+                    "Providers/SocialFeedsServiceProvider.php": "28ad74c4902a99ecf99b1a9f59bdc1173bdcdd91dcc8667dce3bd15dea910c37"
                 },
                 "configure": "packages/social-feeds/tests/Integration/Providers/Fixtures/sync-enabled.php"
             },
@@ -1423,6 +1295,17 @@
                             {
                                 "abstract": "Capell\\SocialFeeds\\Contracts\\SocialFeedHostResolver",
                                 "concrete": "Capell\\SocialFeeds\\Support\\DnsSocialFeedHostResolver"
+                            }
+                        ],
+                        "shared": true
+                    },
+                    "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds",
+                                "concrete": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds"
                             }
                         ],
                         "shared": true
@@ -1485,6 +1368,29 @@
                         "Capell\\SocialFeeds\\Providers\\SocialFeedsServiceProvider",
                         "Capell\\SocialFeeds\\Providers\\MigrationMetadataServiceProvider",
                         "Capell\\SocialFeeds\\Providers\\AdminServiceProvider"
+                    ]
+                },
+                "listeners": {
+                    "Capell\\Frontend\\Events\\FrontendRenderPreparing": [
+                        [
+                            "<package>/src/Providers/SocialFeedsServiceProvider.php",
+                            "static Capell\\SocialFeeds\\Providers\\SocialFeedsServiceProvider(Capell\\Frontend\\Events\\FrontendRenderPreparing $event):void source=a88a9707a82ca99ea4e5a02ceb9b84de",
+                            []
+                        ]
+                    ],
+                    "eloquent.deleted: Capell\\SocialFeeds\\Models\\SocialFeedConnection": [
+                        [
+                            "<package>/src/Models/SocialFeedConnection.php",
+                            "static Capell\\SocialFeeds\\Models\\SocialFeedConnection(self $connection):void source=287ca3d856b5acc4d4dcfdbc682424cd",
+                            []
+                        ]
+                    ],
+                    "eloquent.updated: Capell\\SocialFeeds\\Models\\SocialFeedConnection": [
+                        [
+                            "<package>/src/Models/SocialFeedConnection.php",
+                            "static Capell\\SocialFeeds\\Models\\SocialFeedConnection(self $connection):void source=bec97bb57771401f44971ddbe947b5c2",
+                            []
+                        ]
                     ]
                 },
                 "manifest-health": [
@@ -1560,6 +1466,14 @@
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
+                    ],
+                    [
+                        "builder-block",
+                        "builder-block:Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                        "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
                     ]
                 ],
                 "receipts": {
@@ -1573,6 +1487,13 @@
                             "admin-resource",
                             "resource:SocialFeedItem:default",
                             "Capell\\SocialFeeds\\Filament\\Resources\\SocialFeedItems\\SocialFeedItemResource"
+                        ]
+                    ],
+                    "builder-block": [
+                        [
+                            "builder-block",
+                            "builder-block:Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock",
+                            "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
                         ]
                     ],
                     "model": [
@@ -1662,28 +1583,23 @@
                                     ],
                                     "defaultSettings": {
                                         "columns": 3,
-                                        "layout": "carousel",
-                                        "limit": 12,
-                                        "page_size": 6
+                                        "layout": "grid",
+                                        "limit": 12
                                     },
                                     "defaultVariant": [
                                         "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                         []
                                     ],
                                     "defaults": {
-                                        "aspect_ratio": "square",
-                                        "autoplay": false,
                                         "columns": 3,
                                         "empty_state": "hidden",
-                                        "layout": "carousel",
+                                        "layout": "grid",
                                         "limit": 12,
                                         "media_alt_strategy": "auto",
-                                        "page_size": 6,
                                         "show_author": true,
                                         "show_caption": true,
                                         "show_date": true,
-                                        "show_media": true,
-                                        "transition_ms": 450
+                                        "show_media": true
                                     },
                                     "demoContentProvider": null,
                                     "deprecated": false,
@@ -1758,16 +1674,14 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": "carousel",
+                                                "default": "grid",
                                                 "group": "layout",
                                                 "helpTextKey": null,
                                                 "key": "layout",
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.layout",
                                                 "options": {
-                                                    "carousel": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list",
-                                                    "paginated": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
-                                                    "slideshow": "capell-social-feeds::package.blocks.social_feed.variants.slideshow"
+                                                    "grid": "capell-social-feeds::package.blocks.social_feed.variants.grid",
+                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list"
                                                 },
                                                 "order": 30,
                                                 "responsiveFallback": [],
@@ -1787,23 +1701,6 @@
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.limit",
                                                 "options": [],
                                                 "order": 40,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 6,
-                                                "group": "layout",
-                                                "helpTextKey": null,
-                                                "key": "page_size",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.page_size",
-                                                "options": [],
-                                                "order": 50,
                                                 "responsiveFallback": [],
                                                 "type": "number",
                                                 "visibleWhen": []
@@ -1899,62 +1796,6 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": false,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "autoplay",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.autoplay",
-                                                "options": [],
-                                                "order": 110,
-                                                "responsiveFallback": [],
-                                                "type": "boolean",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 450,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "transition_ms",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.transition_ms",
-                                                "options": [],
-                                                "order": 120,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": "square",
-                                                "group": "media",
-                                                "helpTextKey": null,
-                                                "key": "aspect_ratio",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.aspect_ratio",
-                                                "options": {
-                                                    "landscape": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.landscape",
-                                                    "natural": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.natural",
-                                                    "portrait": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.portrait",
-                                                    "square": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.square"
-                                                },
-                                                "order": 130,
-                                                "responsiveFallback": [],
-                                                "type": "select",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
                                                 "default": "auto",
                                                 "group": "media",
                                                 "helpTextKey": null,
@@ -2017,48 +1858,14 @@
                                                 "accessibilityRules": [],
                                                 "allowedSettings": [],
                                                 "defaultSettings": {
-                                                    "layout": "slideshow"
+                                                    "layout": "grid"
                                                 },
                                                 "descriptionKey": null,
                                                 "key": [
                                                     "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                                     []
                                                 ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.slideshow",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "carousel"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "paginated"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
+                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.grid",
                                                 "responsiveFallback": []
                                             }
                                         ]
@@ -2068,11 +1875,32 @@
                             ]
                         }
                     },
+                    "Capell\\BlockLibrary\\Support\\BuilderBlockRegistry": {
+                        "definitions": {
+                            "social-feed": {
+                                "admin.filament": "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
+                            }
+                        }
+                    },
                     "Capell\\Core\\Support\\CapellCoreManager": {
                         "models": {
                             "SocialFeedConnection": "Capell\\SocialFeeds\\Models\\SocialFeedConnection",
                             "SocialFeedItem": "Capell\\SocialFeeds\\Models\\SocialFeedItem",
                             "SocialFeedOAuthState": "Capell\\SocialFeeds\\Models\\SocialFeedOAuthState"
+                        },
+                        "vendorAssets": {
+                            "tailwind_import": [
+                                [
+                                    "Capell\\Core\\Data\\VendorAssetData",
+                                    {
+                                        "condition": null,
+                                        "packageName": "capell-app/social-feeds",
+                                        "secondaryValue": null,
+                                        "type": "tailwind_import",
+                                        "value": "resources/css/social-feed.css"
+                                    }
+                                ]
+                            ]
                         }
                     },
                     "Capell\\Core\\Support\\Migration\\MigrationRootRegistry": {
@@ -2158,6 +1986,18 @@
                         "Capell\\SocialFeeds\\Support\\DefaultSocialFeedProviderProvider"
                     ]
                 },
+                "vendor-assets": [
+                    [
+                        "Capell\\Core\\Data\\VendorAssetData",
+                        {
+                            "condition": null,
+                            "packageName": "capell-app/social-feeds",
+                            "secondaryValue": null,
+                            "type": "tailwind_import",
+                            "value": "resources/css/social-feed.css"
+                        }
+                    ]
+                ],
                 "views": {
                     "capell-social-feeds": ["<package>/resources/views"]
                 }
@@ -2171,6 +2011,17 @@
                             {
                                 "abstract": "Capell\\SocialFeeds\\Contracts\\SocialFeedHostResolver",
                                 "concrete": "Capell\\SocialFeeds\\Support\\DnsSocialFeedHostResolver"
+                            }
+                        ],
+                        "shared": true
+                    },
+                    "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds",
+                                "concrete": "Capell\\SocialFeeds\\Support\\PreparedSocialFeeds"
                             }
                         ],
                         "shared": true
@@ -2274,28 +2125,23 @@
                                     ],
                                     "defaultSettings": {
                                         "columns": 3,
-                                        "layout": "carousel",
-                                        "limit": 12,
-                                        "page_size": 6
+                                        "layout": "grid",
+                                        "limit": 12
                                     },
                                     "defaultVariant": [
                                         "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                         []
                                     ],
                                     "defaults": {
-                                        "aspect_ratio": "square",
-                                        "autoplay": false,
                                         "columns": 3,
                                         "empty_state": "hidden",
-                                        "layout": "carousel",
+                                        "layout": "grid",
                                         "limit": 12,
                                         "media_alt_strategy": "auto",
-                                        "page_size": 6,
                                         "show_author": true,
                                         "show_caption": true,
                                         "show_date": true,
-                                        "show_media": true,
-                                        "transition_ms": 450
+                                        "show_media": true
                                     },
                                     "demoContentProvider": null,
                                     "deprecated": false,
@@ -2370,16 +2216,14 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": "carousel",
+                                                "default": "grid",
                                                 "group": "layout",
                                                 "helpTextKey": null,
                                                 "key": "layout",
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.layout",
                                                 "options": {
-                                                    "carousel": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list",
-                                                    "paginated": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
-                                                    "slideshow": "capell-social-feeds::package.blocks.social_feed.variants.slideshow"
+                                                    "grid": "capell-social-feeds::package.blocks.social_feed.variants.grid",
+                                                    "list": "capell-social-feeds::package.blocks.social_feed.variants.list"
                                                 },
                                                 "order": 30,
                                                 "responsiveFallback": [],
@@ -2399,23 +2243,6 @@
                                                 "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.limit",
                                                 "options": [],
                                                 "order": 40,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 6,
-                                                "group": "layout",
-                                                "helpTextKey": null,
-                                                "key": "page_size",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.page_size",
-                                                "options": [],
-                                                "order": 50,
                                                 "responsiveFallback": [],
                                                 "type": "number",
                                                 "visibleWhen": []
@@ -2511,62 +2338,6 @@
                                             {
                                                 "accessibilityRules": [],
                                                 "allowedVariants": [],
-                                                "default": false,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "autoplay",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.autoplay",
-                                                "options": [],
-                                                "order": 110,
-                                                "responsiveFallback": [],
-                                                "type": "boolean",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": 450,
-                                                "group": "motion",
-                                                "helpTextKey": null,
-                                                "key": "transition_ms",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.transition_ms",
-                                                "options": [],
-                                                "order": 120,
-                                                "responsiveFallback": [],
-                                                "type": "number",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
-                                                "default": "square",
-                                                "group": "media",
-                                                "helpTextKey": null,
-                                                "key": "aspect_ratio",
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.settings.aspect_ratio",
-                                                "options": {
-                                                    "landscape": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.landscape",
-                                                    "natural": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.natural",
-                                                    "portrait": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.portrait",
-                                                    "square": "capell-social-feeds::package.blocks.social_feed.aspect_ratios.square"
-                                                },
-                                                "order": 130,
-                                                "responsiveFallback": [],
-                                                "type": "select",
-                                                "visibleWhen": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockSettingDefinitionData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedVariants": [],
                                                 "default": "auto",
                                                 "group": "media",
                                                 "helpTextKey": null,
@@ -2629,48 +2400,14 @@
                                                 "accessibilityRules": [],
                                                 "allowedSettings": [],
                                                 "defaultSettings": {
-                                                    "layout": "slideshow"
+                                                    "layout": "grid"
                                                 },
                                                 "descriptionKey": null,
                                                 "key": [
                                                     "Capell\\BlockLibrary\\Data\\BlockVariantKey",
                                                     []
                                                 ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.slideshow",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "carousel"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.carousel",
-                                                "responsiveFallback": []
-                                            }
-                                        ],
-                                        [
-                                            "Capell\\BlockLibrary\\Data\\BlockVariantData",
-                                            {
-                                                "accessibilityRules": [],
-                                                "allowedSettings": [],
-                                                "defaultSettings": {
-                                                    "layout": "paginated"
-                                                },
-                                                "descriptionKey": null,
-                                                "key": [
-                                                    "Capell\\BlockLibrary\\Data\\BlockVariantKey",
-                                                    []
-                                                ],
-                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.paginated",
+                                                "labelKey": "capell-social-feeds::package.blocks.social_feed.variants.grid",
                                                 "responsiveFallback": []
                                             }
                                         ]
@@ -2678,6 +2415,13 @@
                                     "view": "capell-social-feeds::blocks.social-feed"
                                 }
                             ]
+                        }
+                    },
+                    "Capell\\BlockLibrary\\Support\\BuilderBlockRegistry": {
+                        "definitions": {
+                            "social-feed": {
+                                "admin.filament": "Capell\\SocialFeeds\\Filament\\BuilderBlocks\\SocialFeedBuilderBlock"
+                            }
                         }
                     },
                     "Capell\\Core\\Support\\Migration\\MigrationRootRegistry": {

@@ -6,17 +6,12 @@ namespace Capell\SocialFeeds\Enums;
 
 enum SocialFeedLayout: string
 {
+    case Grid = 'grid';
     case List = 'list';
-    case Slideshow = 'slideshow';
-    case Carousel = 'carousel';
-    case Paginated = 'paginated';
 
+    /** Any other stored value shows as the grid. */
     public static function fromState(mixed $value): self
     {
-        if (is_string($value)) {
-            return self::tryFrom($value) ?? self::Carousel;
-        }
-
-        return self::Carousel;
+        return is_string($value) ? self::tryFrom($value) ?? self::Grid : self::Grid;
     }
 }

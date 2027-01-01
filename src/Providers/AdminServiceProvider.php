@@ -7,6 +7,7 @@ namespace Capell\SocialFeeds\Providers;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
+use Capell\SocialFeeds\Filament\BuilderBlocks\SocialFeedBuilderBlock;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedConnections\SocialFeedConnectionResource;
 use Capell\SocialFeeds\Filament\Resources\SocialFeedItems\SocialFeedItemResource;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
@@ -48,6 +49,8 @@ final class AdminServiceProvider extends ServiceProvider
             class: SocialFeedItemResource::class,
             group: 'SocialFeedItem',
         ));
+
+        CapellAdmin::registerBuilderBlock(SocialFeedBuilderBlock::class);
     }
 
     private function registerPolicies(): void

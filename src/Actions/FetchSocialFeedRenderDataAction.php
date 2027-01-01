@@ -39,14 +39,24 @@ final class FetchSocialFeedRenderDataAction
         $items = Cache::remember(
             $this->cacheKey($config),
             $ttlSeconds,
-            fn (): array => array_map(self::itemToCache(...), $this->fetch($config)),
+            fn (): array => array_map($this->itemToCache(...), $this->fetch($config)),
         );
 
-        return new SocialFeedRenderData($config, array_map(self::itemFromCache(...), $items));
+        return new SocialFeedRenderData($config, array_map($this->itemFromCache(...), $items));
+    }
+
+    /**
+     * @return list<mixed>|null
+     */
+    private static function decodeWords(mixed $stored): ?array
+    {
+        $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
+
+        return is_array($decoded) ? array_values($decoded) : null;
     }
 
     /** @return CachedItem */
-    private static function itemToCache(SocialFeedRenderItemData $item): array
+    private function itemToCache(SocialFeedRenderItemData $item): array
     {
         return [
             'provider' => $item->provider,
@@ -62,7 +72,7 @@ final class FetchSocialFeedRenderDataAction
     }
 
     /** @param  CachedItem  $item */
-    private static function itemFromCache(array $item): SocialFeedRenderItemData
+    private function itemFromCache(array $item): SocialFeedRenderItemData
     {
         return new SocialFeedRenderItemData(
             provider: $item['provider'],
@@ -75,16 +85,6 @@ final class FetchSocialFeedRenderDataAction
             authorAvatarUrl: $item['authorAvatarUrl'],
             publishedAt: $item['publishedAt'] === null ? null : CarbonImmutable::parse($item['publishedAt'])->setTimezone(config()->string('app.timezone')),
         );
-    }
-
-    /**
-     * @return list<mixed>|null
-     */
-    private static function decodeWords(mixed $stored): ?array
-    {
-        $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
-
-        return is_array($decoded) ? array_values($decoded) : null;
     }
 
     /** @return list<SocialFeedRenderItemData> */
@@ -154,15 +154,11 @@ final class FetchSocialFeedRenderDataAction
             'provider' => $config->provider,
             'layout' => $config->layout->value,
             'limit' => $config->limit,
-            'page_size' => $config->pageSize,
             'columns' => $config->columns,
             'show_caption' => $config->showCaption,
             'show_author' => $config->showAuthor,
             'show_date' => $config->showDate,
             'show_media' => $config->showMedia,
-            'autoplay' => $config->autoplay,
-            'transition_ms' => $config->transitionMs,
-            'aspect_ratio' => $config->aspectRatio,
             'media_alt_strategy' => $config->mediaAltStrategy,
             'empty_state' => $config->emptyState,
         ], JSON_THROW_ON_ERROR));

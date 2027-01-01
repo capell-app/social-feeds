@@ -10,6 +10,7 @@ use Capell\Frontend\Facades\Frontend;
 use Capell\SocialFeeds\Actions\BuildSocialFeedAgentIslandAction;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
+use Capell\SocialFeeds\Support\PreparedSocialFeeds;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\HtmlString;
@@ -31,7 +32,7 @@ final class SocialFeedBlockRenderer implements BlockRenderer
         }
 
         $config = SocialFeedWidgetConfigData::fromState(array_replace($definition->defaults, $state), $siteId);
-        $renderData = FetchSocialFeedRenderDataAction::run($config);
+        $renderData = resolve(PreparedSocialFeeds::class)->get($config) ?? FetchSocialFeedRenderDataAction::run($config);
 
         if (! $renderData->shouldRender()) {
             return new HtmlString('');

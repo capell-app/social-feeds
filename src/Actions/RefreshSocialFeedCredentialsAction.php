@@ -27,7 +27,7 @@ final class RefreshSocialFeedCredentialsAction
     /**
      * @return bool Whether the saved credentials were replaced.
      *
-     * @throws SocialFeedReconnectRequiredException When the provider refuses the token.
+     * @throws SocialFeedReconnectRequiredException When the provider refuses a token that has run out.
      */
     public function handle(SocialFeedConnection $connection, SocialFeedProvider $provider): bool
     {
@@ -43,17 +43,14 @@ final class RefreshSocialFeedCredentialsAction
 
         try {
             $credentials = $provider->refreshCredentials($connection);
-        } catch (SocialFeedReconnectRequiredException $exception) {
-            throw $exception;
         } catch (Throwable $throwable) {
-            // A provider outage should not stop a sync while the saved token still has time left.
-            if ($expiresAt instanceof CarbonImmutable && $expiresAt->isFuture()) {
-                report($throwable);
+            throw_if($expiresAt instanceof CarbonImmutable && $expiresAt->isPast(), $throwable);
 
-                return false;
-            }
+            // The saved token may still work: Instagram renews none that is younger than a day, and an outage passes.
+            // The fetch that follows finds out, and asks for a new token when the network refuses this one.
+            report($throwable);
 
-            throw $throwable;
+            return false;
         }
 
         $connection->forceFill(['credentials' => $credentials])->saveQuietly();
@@ -74,7 +71,7 @@ final class RefreshSocialFeedCredentialsAction
     // An unknown expiry is due at once, which also records it for the next check.
     private function isDue(?CarbonImmutable $expiresAt): bool
     {
-        return ! ($expiresAt instanceof CarbonImmutable && $expiresAt->greaterThan(now()->addDays($this->refreshWindowDays())));
+        return ! $expiresAt instanceof CarbonImmutable || ! $expiresAt->greaterThan(now()->addDays($this->refreshWindowDays()));
     }
 
     private function refreshWindowDays(): int

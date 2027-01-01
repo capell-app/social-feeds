@@ -6,6 +6,8 @@ namespace Capell\SocialFeeds\Data;
 
 use Capell\SocialFeeds\Enums\SocialFeedLayout;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 final readonly class SocialFeedWidgetConfigData
 {
@@ -15,15 +17,11 @@ final readonly class SocialFeedWidgetConfigData
         public ?string $provider,
         public SocialFeedLayout $layout,
         public int $limit,
-        public int $pageSize,
         public int $columns,
         public bool $showCaption,
         public bool $showAuthor,
         public bool $showDate,
         public bool $showMedia,
-        public bool $autoplay,
-        public int $transitionMs,
-        public string $aspectRatio,
         public string $mediaAltStrategy,
         public string $emptyState,
     ) {}
@@ -35,7 +33,6 @@ final readonly class SocialFeedWidgetConfigData
     {
         $maxLimit = max(1, (int) config('capell-social-feeds.max_limit', 48));
         $limit = self::clamp((int) Arr::get($state, 'limit', config('capell-social-feeds.default_limit', 12)), 1, $maxLimit);
-        $pageSize = self::clamp((int) Arr::get($state, 'page_size', 6), 1, $limit);
 
         return new self(
             siteId: $siteId,
@@ -43,15 +40,11 @@ final readonly class SocialFeedWidgetConfigData
             provider: is_string(Arr::get($state, 'provider')) && Arr::get($state, 'provider') !== '' ? Arr::get($state, 'provider') : null,
             layout: SocialFeedLayout::fromState(Arr::get($state, 'layout')),
             limit: $limit,
-            pageSize: $pageSize,
             columns: self::clamp((int) Arr::get($state, 'columns', 3), 1, 6),
             showCaption: (bool) Arr::get($state, 'show_caption', true),
             showAuthor: (bool) Arr::get($state, 'show_author', true),
             showDate: (bool) Arr::get($state, 'show_date', true),
             showMedia: (bool) Arr::get($state, 'show_media', true),
-            autoplay: (bool) Arr::get($state, 'autoplay', false),
-            transitionMs: self::clamp((int) Arr::get($state, 'transition_ms', 450), 100, 5000),
-            aspectRatio: self::aspectRatio(Arr::get($state, 'aspect_ratio', 'square')),
             mediaAltStrategy: self::mediaAltStrategy(Arr::get($state, 'media_alt_strategy', 'auto')),
             emptyState: self::emptyState(Arr::get($state, 'empty_state', 'hidden')),
         );
@@ -63,33 +56,28 @@ final readonly class SocialFeedWidgetConfigData
             return '';
         }
 
-        $caption = self::compactText($item->text);
+        $caption = $this->compactText($item->text);
 
         if ($this->mediaAltStrategy === 'auto' && $this->showCaption && $caption !== null) {
             return '';
         }
 
         if ($caption !== null) {
-            return self::limitText($caption);
+            return $this->limitText($caption);
         }
 
-        $authorName = self::compactText($item->authorName);
+        $authorName = $this->compactText($item->authorName);
 
         if ($authorName !== null) {
-            return sprintf('Social post image by %s', self::limitText($authorName, 80));
+            return Lang::string('capell-social-feeds::package.media_by', ['author' => $this->limitText($authorName, 80)]);
         }
 
-        return sprintf('%s social post image', ucfirst($item->provider));
+        return Lang::string('capell-social-feeds::package.media_without_author');
     }
 
     private static function clamp(int $value, int $min, int $max): int
     {
         return min(max($value, $min), $max);
-    }
-
-    private static function aspectRatio(mixed $value): string
-    {
-        return in_array($value, ['square', 'landscape', 'portrait', 'natural'], true) ? (string) $value : 'square';
     }
 
     private static function mediaAltStrategy(mixed $value): string
@@ -102,7 +90,7 @@ final readonly class SocialFeedWidgetConfigData
         return in_array($value, ['hidden', 'message'], true) ? (string) $value : 'hidden';
     }
 
-    private static function compactText(?string $value): ?string
+    private function compactText(?string $value): ?string
     {
         if ($value === null) {
             return null;
@@ -113,12 +101,8 @@ final readonly class SocialFeedWidgetConfigData
         return is_string($text) && $text !== '' ? $text : null;
     }
 
-    private static function limitText(string $value, int $limit = 120): string
+    private function limitText(string $value, int $limit = 120): string
     {
-        if (strlen($value) <= $limit) {
-            return $value;
-        }
-
-        return rtrim(substr($value, 0, max(1, $limit - 3))) . '...';
+        return Str::limit($value, $limit, '…');
     }
 }

@@ -20,7 +20,6 @@ use Capell\SocialFeeds\Providers\SocialFeedsServiceProvider;
 use Capell\SocialFeeds\Support\SocialFeedProviderRegistry;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -36,6 +35,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Validation\Rules\Unique;
 use Override;
 
 final class SocialFeedConnectionResource extends Resource
@@ -54,27 +54,32 @@ final class SocialFeedConnectionResource extends Resource
         return $schema->components([
             Section::make(__('capell-social-feeds::package.resources.connections'))
                 ->schema([
-                    TextInput::make('name')->label(__('capell-social-feeds::package.fields.name'))->required()->maxLength(255),
-                    Select::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->options(self::providerOptions())->required(),
-                    Select::make('status')->label(__('capell-social-feeds::package.fields.status'))->options(self::statusOptions())->required()->default(SocialFeedConnectionStatus::Connected->value),
+                    TextInput::make('name')->label(__('capell-social-feeds::package.fields.name'))->required()->maxLength(255)
+                        ->unique(ignoreRecord: true, modifyRuleUsing: static fn (Unique $rule, Get $get): Unique => $rule->where('provider', $get->string('provider', isNullable: true))->where('site_id', $get->integer('site_id', isNullable: true)))
+                        ->validationMessages(['unique' => __('capell-social-feeds::package.fields.name_taken')]),
+                    Select::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->options(self::providerOptions())->required()->live(),
+                    Select::make('status')->label(__('capell-social-feeds::package.fields.status'))->options(self::statusOptions(...))->required()->default(SocialFeedConnectionStatus::Connected->value),
                     SiteSelect::make('site_id')->label(__('capell-social-feeds::package.fields.site_id')),
-                    TextInput::make('credentials.feed_url')->label(__('capell-social-feeds::package.fields.feed_url'))->url()->maxLength(2048)
-                        ->helperText(__('capell-social-feeds::package.fields.feed_url_help'))
+                    TextInput::make('credentials.feed_url')->label(__('capell-social-feeds::package.fields.feed_url'))->url()->required()->maxLength(2048)
+                        ->helperText(static fn (Get $get): string => Lang::string('capell-social-feeds::package.fields.' . ($get('provider') === 'rss' ? 'feed_url_help' : 'feed_url_help_network')))
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'feed_url')),
                     TextInput::make('credentials.handle')->label(__('capell-social-feeds::package.fields.handle'))
-                        ->helperText(__('capell-social-feeds::package.fields.handle_help'))->maxLength(255)
+                        ->helperText(__('capell-social-feeds::package.fields.handle_help'))->required()->maxLength(255)
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'handle')),
                     TextInput::make('credentials.channel_id')->label(__('capell-social-feeds::package.fields.channel_id'))
-                        ->helperText(__('capell-social-feeds::package.fields.channel_id_help'))->maxLength(255)
+                        ->helperText(__('capell-social-feeds::package.fields.channel_id_help'))->required()->maxLength(255)
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'channel_id')),
                     TextInput::make('credentials.api_key')->label(__('capell-social-feeds::package.fields.api_key'))->password()->revealable()->maxLength(2048)
+                        ->required(static fn (Get $get, ?SocialFeedConnection $record): bool => ! self::hasSaved($record, $get('provider'), 'api_key'))
+                        ->placeholder(static fn (Get $get, ?SocialFeedConnection $record): ?string => self::hasSaved($record, $get('provider'), 'api_key') ? Lang::string('capell-social-feeds::package.fields.secret_saved') : null)
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'api_key')),
                     TextInput::make('credentials.access_token')->label(__('capell-social-feeds::package.fields.access_token'))
                         ->helperText(__('capell-social-feeds::package.fields.access_token_help'))->password()->revealable()->maxLength(2048)
+                        ->required(static fn (Get $get, ?SocialFeedConnection $record): bool => ! self::hasSaved($record, $get('provider'), 'access_token'))
+                        ->placeholder(static fn (Get $get, ?SocialFeedConnection $record): ?string => self::hasSaved($record, $get('provider'), 'access_token') ? Lang::string('capell-social-feeds::package.fields.secret_saved') : null)
                         ->visible(static fn (Get $get): bool => self::usesField($get('provider'), 'access_token')),
                     TagsInput::make('blocked_words')->label(__('capell-social-feeds::package.fields.blocked_words'))
                         ->helperText(__('capell-social-feeds::package.fields.blocked_words_help'))->columnSpanFull(),
-                    KeyValue::make('meta')->label(__('capell-social-feeds::package.fields.meta'))->columnSpanFull(),
                 ])
                 ->columns(2),
         ]);
@@ -85,9 +90,18 @@ final class SocialFeedConnectionResource extends Resource
     {
         return $table->columns([
             TextColumn::make('name')->label(__('capell-social-feeds::package.fields.name'))->searchable()->sortable(),
-            TextColumn::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->badge()->sortable(),
-            TextColumn::make('status')->label(__('capell-social-feeds::package.fields.status'))->badge()->sortable(),
-            TextColumn::make('sync_status')->label(__('capell-social-feeds::package.fields.sync_status'))->badge()->sortable(),
+            TextColumn::make('provider')->label(__('capell-social-feeds::package.fields.provider'))->badge()->sortable()
+                ->formatStateUsing(static fn (string $state): string => self::providerOptions()[$state] ?? $state),
+            TextColumn::make('status')->label(__('capell-social-feeds::package.fields.status'))->badge()->sortable()
+                ->formatStateUsing(static fn (SocialFeedConnectionStatus $state): string => self::statusLabel($state))
+                ->color(static fn (SocialFeedConnectionStatus $state): string => match ($state) {
+                    SocialFeedConnectionStatus::Connected => 'success',
+                    SocialFeedConnectionStatus::Error => 'danger',
+                    default => 'gray',
+                }),
+            TextColumn::make('sync_status')->label(__('capell-social-feeds::package.fields.sync_status'))->badge()->sortable()
+                ->formatStateUsing(static fn (string $state): string => in_array($state, ['idle', 'running', 'failed'], true) ? Lang::string('capell-social-feeds::package.sync_statuses.' . $state) : $state)
+                ->color(static fn (string $state): string => $state === 'failed' ? 'danger' : 'gray'),
             TextColumn::make('items_count')->label(__('capell-social-feeds::package.fields.items'))->counts('items')->numeric()->sortable(),
             TextColumn::make('last_synced_at')->label(__('capell-social-feeds::package.fields.last_synced_at'))->dateTime()->sortable(),
             TextColumn::make('reconnect')->label(__('capell-social-feeds::package.fields.reconnect'))->badge()->color('danger')
@@ -136,6 +150,24 @@ final class SocialFeedConnectionResource extends Resource
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public static function providerOptions(): array
+    {
+        return collect(resolve(SocialFeedProviderRegistry::class)->all())
+            ->mapWithKeys(static fn (mixed $provider, string $key): array => [$key => $provider->label()])
+            ->all();
+    }
+
+    /** Whether the connection has this key or token already, so the field may stay empty. */
+    private static function hasSaved(?SocialFeedConnection $connection, mixed $provider, string $field): bool
+    {
+        return $connection instanceof SocialFeedConnection
+            && $connection->provider === $provider
+            && filled(($connection->credentials ?? [])[$field] ?? null);
+    }
+
     /** Whether the chosen provider reads the named credential, so the form shows only the fields that take effect. */
     private static function usesField(mixed $provider, string $field): bool
     {
@@ -149,26 +181,21 @@ final class SocialFeedConnectionResource extends Resource
     }
 
     /**
+     * What a person can choose. "Error" and "Pending" are set by the feed itself, and show only where they are the case.
+     *
      * @return array<string, string>
      */
-    private static function providerOptions(): array
+    private static function statusOptions(?SocialFeedConnection $record): array
     {
-        return collect(resolve(SocialFeedProviderRegistry::class)->all())
-            ->mapWithKeys(static fn (mixed $provider, string $key): array => [$key => $provider->label()])
+        return collect([SocialFeedConnectionStatus::Connected, SocialFeedConnectionStatus::Disconnected, $record?->status])
+            ->filter()
+            ->mapWithKeys(static fn (SocialFeedConnectionStatus $status): array => [$status->value => self::statusLabel($status)])
             ->all();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private static function statusOptions(): array
+    private static function statusLabel(SocialFeedConnectionStatus $status): string
     {
-        return [
-            SocialFeedConnectionStatus::Connected->value => __('capell-social-feeds::package.statuses.connected'),
-            SocialFeedConnectionStatus::Disconnected->value => __('capell-social-feeds::package.statuses.disconnected'),
-            SocialFeedConnectionStatus::Error->value => __('capell-social-feeds::package.statuses.error'),
-            SocialFeedConnectionStatus::Pending->value => __('capell-social-feeds::package.statuses.pending'),
-        ];
+        return Lang::string('capell-social-feeds::package.statuses.' . $status->value);
     }
 
     private static function syncNowAction(): Action

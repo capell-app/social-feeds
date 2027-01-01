@@ -6,6 +6,7 @@ namespace Capell\SocialFeeds\Models;
 
 use Capell\Core\Concerns\HasCapellTable;
 use Capell\Core\Models\Site;
+use Capell\SocialFeeds\Actions\InvalidateSocialFeedRenderCacheAction;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -86,6 +87,22 @@ final class SocialFeedConnection extends Model
         return $this->status === SocialFeedConnectionStatus::Connected;
     }
 
+    /** Its blocked words, its site and the connection itself decide what a page shows, so a change makes those pages again. */
+    #[Override]
+    protected static function booted(): void
+    {
+        self::updated(static function (self $connection): void {
+            if ($connection->wasChanged(['blocked_words', 'site_id'])) {
+                $previousSiteId = $connection->getOriginal('site_id');
+                self::refreshPages($connection, $connection->site_id, is_numeric($previousSiteId) ? (int) $previousSiteId : null);
+            }
+        });
+
+        self::deleted(static function (self $connection): void {
+            self::refreshPages($connection, $connection->site_id);
+        });
+    }
+
     /**
      * @return array<string, string>
      */
@@ -101,5 +118,14 @@ final class SocialFeedConnection extends Model
             'last_sync_started_at' => 'immutable_datetime',
             'last_sync_queued_at' => 'immutable_datetime',
         ];
+    }
+
+    private static function refreshPages(self $connection, ?int ...$siteIds): void
+    {
+        $connection->getConnection()->afterCommit(static function () use ($siteIds): void {
+            foreach (array_unique($siteIds) as $siteId) {
+                InvalidateSocialFeedRenderCacheAction::run($siteId);
+            }
+        });
     }
 }

@@ -1,0 +1,114 @@
+/* The Social feed block: cards in a grid that gives up columns as the space gets smaller, or one list with a line
+   between the posts. Its own width decides, so it also fits a narrow column of a page. */
+.capell-social-feed__items {
+    --social-feed-gap: 1rem;
+    display: grid;
+    gap: var(--social-feed-gap);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.capell-social-feed--grid .capell-social-feed__items {
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+            min(
+                100%,
+                max(
+                    14rem,
+                    (
+                            100% - (var(--capell-social-feed-columns, 3) - 1) *
+                                var(--social-feed-gap)
+                        ) /
+                        var(--capell-social-feed-columns, 3)
+                )
+            ),
+            1fr
+        )
+    );
+}
+
+.capell-social-feed__item {
+    color: var(--foundation-body-fg, inherit);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.capell-social-feed--grid .capell-social-feed__item {
+    background: var(--foundation-card-bg, transparent);
+    border: 1px solid
+        var(
+            --foundation-border,
+            color-mix(in srgb, currentcolor 20%, transparent)
+        );
+    border-radius: var(--foundation-radius, 0.75rem);
+    padding: 1.25rem;
+}
+
+.capell-social-feed--list
+    .capell-social-feed__item
+    + .capell-social-feed__item {
+    border-block-start: 1px solid
+        var(
+            --foundation-border,
+            color-mix(in srgb, currentcolor 20%, transparent)
+        );
+    padding-block-start: var(--social-feed-gap);
+}
+
+.capell-social-feed__body {
+    align-items: flex-start;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.capell-social-feed__body > p {
+    margin: 0;
+}
+
+.capell-social-feed__author {
+    color: var(--foundation-heading-fg, inherit);
+    font-weight: 600;
+}
+
+.capell-social-feed__caption {
+    line-height: 1.6;
+}
+
+/* One long post must not stretch its whole row. The rest is behind the link. */
+.capell-social-feed--grid .capell-social-feed__caption {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+    overflow: hidden;
+}
+
+.capell-social-feed__date,
+.capell-social-feed__empty {
+    color: var(--foundation-muted-fg, inherit);
+    font-size: 0.875rem;
+}
+
+.capell-social-feed__link,
+.capell-social-feed__media {
+    color: var(--foundation-heading-fg, inherit);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding-block: 0.25rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.capell-social-feed__link:hover,
+.capell-social-feed__media:hover {
+    text-decoration-thickness: 2px;
+}
+
+.capell-social-feed--grid .capell-social-feed__link {
+    margin-block-start: auto;
+}

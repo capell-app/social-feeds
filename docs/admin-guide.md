@@ -8,15 +8,16 @@ This guide is for editors who show cached social posts on the site and owners de
 
 1. Open **Grow > Social feeds > Social feed connections**.
 2. Create a connection, give it a name, and choose the provider.
-3. Fill in the fields shown for that provider: a handle for Bluesky, an API key and channel ID for YouTube, an access token and account ID for Instagram, or an RSS or Atom **Feed URL** for TikTok, Facebook, LinkedIn and X. None of them starts a sign-in flow.
+3. Fill in the fields shown for that provider: a handle for Bluesky, an API key and channel ID for YouTube, an access token for Instagram, or an RSS or Atom **Feed URL** for TikTok, Facebook, LinkedIn and X. None of them starts a sign-in flow.
 4. Save the connection, then use **Sync now** to fetch and cache its items.
 
 ### How to choose what shows and embed it
 
 1. Edit the page where you want the feed.
 2. Add the **Social feed** block.
-3. Choose the connection or provider and set the item limit.
-4. Save the page.
+3. Choose the **Connection**, or leave it empty to mix the posts of every connection of the site.
+4. Set the **Number of posts** and choose the **Layout**: **Grid** or **List**.
+5. Save the page.
 
 ### How to pin, hide or filter posts
 
@@ -68,10 +69,10 @@ This guide is for editors who show cached social posts on the site and owners de
 | -------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | The feed is empty          | No posts have been cached yet, or the last sync failed       | Use **Sync now**, then check **Last sync error** and the configured **Feed URL**                         |
 | The feed stopped updating  | The feed URL is unavailable or scheduled sync is not enabled | Correct the URL and use **Sync now**; ask your developer to enable the optional scheduled sync if needed |
-| Too many posts on the page | The post count is high                                       | Lower how many posts the widget shows                                                                    |
+| Too many posts on the page | The post count is high                                       | Lower the **Number of posts** in the block                                                               |
 
 ## Response and media boundaries
 
 Feed responses are capped at 2 MiB by default, including bytes received without a trustworthy Content-Length. `capell-social-feeds.max_response_bytes` must be a positive integer. Media, thumbnail, avatar and post links must be absolute HTTP or HTTPS URLs without credentials. A sync refreshes cached render variants for its site.
 
-Media appears as a placeholder link. It makes no image request to the provider; choosing the link opens that provider's site. A stored consent choice does not automatically load images. Bluesky, YouTube and Instagram use their own interfaces and Instagram tokens are renewed before they expire; if a token is rejected the connection shows **Needs attention** and you must paste a new one. TikTok, Facebook, LinkedIn and X remain RSS addresses.
+A picture or video appears as a link. It makes no image request to the provider; choosing the link opens that provider's site. A stored consent choice does not automatically load images. Bluesky, YouTube and Instagram use their own interfaces and Instagram tokens are renewed before they expire; if a token is rejected the connection shows **Needs attention** and you must paste a new one. TikTok, Facebook, LinkedIn and X remain RSS addresses.

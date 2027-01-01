@@ -25,6 +25,10 @@ final class InvalidateSocialFeedRenderCacheAction
     {
         // Version every widget variant together, including provider-wide and empty feeds.
         Cache::forever(self::revisionKey($siteId), (string) Str::uuid());
-        event(new FrontendSurrogateKeysInvalidated(['social-feeds']));
+
+        // Stored pages are found by their site or page. A feed without a site is on no page.
+        if ($siteId !== null) {
+            event(new FrontendSurrogateKeysInvalidated(['site-' . $siteId]));
+        }
     }
 }

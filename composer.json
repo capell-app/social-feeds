@@ -1,6 +1,6 @@
 {
     "name": "capell-app/social-feeds",
-    "description": "Show recent Bluesky, YouTube, Instagram and RSS or Atom posts on Capell pages as a list, slideshow, carousel or paginated set.",
+    "description": "Show recent Bluesky, YouTube, Instagram and RSS or Atom posts on Capell pages as a grid or a list.",
     "type": "library",
     "license": "MIT",
     "suggest": {

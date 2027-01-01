@@ -15,7 +15,6 @@ use Capell\SocialFeeds\Tests\Fixtures\StaticSocialFeedHostResolver;
 use Capell\SocialFeeds\Tests\TestCase;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -154,6 +153,7 @@ it('does not follow rss feed redirects to unchecked targets', function (): void 
 
     expect($synced)->toBe(0)
         ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
+        ->and($connection->last_sync_error)->toBe(__('capell-social-feeds::package.errors.moved'))
         ->and(data_get($requestOptions, 'allow_redirects'))->toBeFalse()
         ->and(data_get($requestOptions, 'curl.' . CURLOPT_RESOLVE))->toBe(['example.test:443:93.184.216.34']);
 
@@ -224,7 +224,7 @@ it('blocks rss feed urls that target private hosts', function (): void {
 
     expect($synced)->toBe(0)
         ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
-        ->and($connection->last_sync_error)->toContain('host is not allowed');
+        ->and($connection->last_sync_error)->toBe(__('capell-social-feeds::package.errors.host_not_allowed'));
 
     Http::assertNothingSent();
 });
@@ -242,7 +242,7 @@ it('refuses an rss feed whose host resolves to a loopback or metadata address be
 
     expect(SyncSocialFeedConnectionAction::run($connection, 10))->toBe(0)
         ->and($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error)
-        ->and($connection->last_sync_error)->toContain('host is not allowed');
+        ->and($connection->last_sync_error)->toBe(__('capell-social-feeds::package.errors.host_not_allowed'));
 
     Http::assertNothingSent();
 })->with(['loopback' => '127.0.0.1', 'cloud metadata' => '169.254.169.254']);
@@ -467,7 +467,7 @@ it('redacts fetch-time and current credentials when they rotate during a failed 
         expect($request->url())->toBe($oldUrl);
         SocialFeedConnection::query()->whereKey($connection->getKey())->firstOrFail()->update(['credentials' => ['feed_url' => $newUrl]]);
 
-        throw new ConnectionException('cURL error 28 while requesting ' . $request->url() . '; current URL ' . $newUrl);
+        throw new RuntimeException('cURL error 28 while requesting ' . $request->url() . '; current URL ' . $newUrl);
     });
 
     $result = resolve(SyncSocialFeedConnectionAction::class)->sync($connection, retryFailed: $status === SocialFeedConnectionStatus::Error);

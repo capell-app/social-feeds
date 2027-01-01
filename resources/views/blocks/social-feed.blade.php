@@ -4,15 +4,10 @@
     /** @var SocialFeedRenderData $feed */
     $layout = $feed->config->layout->value;
     $columns = $feed->config->columns;
-    $pageSize = $feed->config->pageSize;
 @endphp
 
 <section
     class="capell-social-feed capell-social-feed--{{ $layout }}"
-    data-layout="{{ $layout }}"
-    data-page-size="{{ $pageSize }}"
-    data-autoplay="{{ $feed->config->autoplay ? 'true' : 'false' }}"
-    data-transition-ms="{{ $feed->config->transitionMs }}"
     style="--capell-social-feed-columns: {{ $columns }}"
 >
     @if ($feed->items === [])
@@ -23,7 +18,7 @@
                 <article class="capell-social-feed__item">
                     @if ($feed->config->showMedia && $item->mediaUrl !== null)
                         <a
-                            class="capell-social-feed__media capell-social-feed__media--{{ $feed->config->aspectRatio }}"
+                            class="capell-social-feed__media"
                             href="{{ $item->permalink ?? $item->mediaUrl }}"
                             rel="noopener noreferrer"
                             target="_blank"

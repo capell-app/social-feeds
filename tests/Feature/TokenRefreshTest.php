@@ -10,11 +10,12 @@ use Capell\SocialFeeds\Enums\SocialFeedSyncOutcome;
 use Capell\SocialFeeds\Health\SocialFeedsHealthCheck;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Tests\TestCase;
+use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
@@ -36,24 +37,12 @@ function instagramConnection(array $credentials, array $attributes = []): Social
     ]);
 }
 
-/** Creates a user of the application's configured user model. */
-function socialFeedsUser(): Model
-{
-    $class = config()->string('auth.providers.users.model');
-    /** @var Factory<Model> $factory */
-    $factory = (new ReflectionMethod($class, 'factory'))->invoke(null);
-    $user = $factory->create();
-    assert($user instanceof Model);
-
-    return $user;
-}
-
 /** A user who may edit connections, so they receive reconnect alerts. */
-function socialFeedsReconnectEditor(): Model
+function socialFeedsReconnectEditor(): User
 {
     Role::findOrCreate('super_admin', 'web');
-    $user = socialFeedsUser();
-    (new ReflectionMethod($user, 'assignRole'))->invoke($user, 'super_admin');
+    $user = User::factory()->createOne();
+    $user->assignRole('super_admin');
 
     return $user;
 }
@@ -172,7 +161,7 @@ it('reports connections that need reconnecting in the health check', function ()
 
 it('notifies only people who may edit the connection', function (): void {
     $editor = socialFeedsReconnectEditor();
-    $bystander = socialFeedsUser();
+    $bystander = User::factory()->createOne();
     $connection = instagramConnection(['access_token' => 'IGexpiredToken0001']);
 
     expect(NotifySocialFeedReconnectRequiredAction::run($connection))->toBe(1)
@@ -236,4 +225,48 @@ it('schedules the renewal daily even while the hourly fetch is off', function ()
 
     expect($commands->contains(static fn (string $command): bool => str_contains($command, 'capell:social-feeds:renew-credentials')))->toBeTrue()
         ->and($commands->contains(static fn (string $command): bool => str_contains($command, 'capell:social-feeds:sync')))->toBeFalse();
+});
+
+it('shows the posts of a token that Instagram does not renew yet, and renews it later', function (): void {
+    config()->set('test.instagram_renews', false);
+    Http::fake(static function (Request $request) {
+        if (! str_contains($request->url(), 'refresh_access_token')) {
+            return Http::response(['data' => [['id' => '1', 'caption' => 'First post', 'media_type' => 'IMAGE']]]);
+        }
+
+        return config()->boolean('test.instagram_renews')
+            ? Http::response(['access_token' => 'IGrefreshedToken0001', 'expires_in' => 5184000])
+            : Http::response(['error' => ['code' => 10, 'message' => 'The token is too new.']], 400);
+    });
+    $connection = instagramConnection(['access_token' => 'IGpastedToday00001']);
+
+    expect(resolve(SyncSocialFeedConnectionAction::class)->sync($connection)->outcome)->toBe(SocialFeedSyncOutcome::Succeeded)
+        ->and($connection->items()->count())->toBe(1);
+
+    config()->set('test.instagram_renews', true);
+    $this->artisan('capell:social-feeds:renew-credentials')->assertSuccessful();
+
+    expect(($connection->refresh()->credentials ?? [])['access_token'])->toBe('IGrefreshedToken0001');
+});
+
+it('renews a token the day after the network was down', function (): void {
+    config()->set('capell-social-feeds.http.retry_times', 1);
+    config()->set('test.instagram_down', true);
+    Http::fake(static function (Request $request) {
+        return match (true) {
+            config()->boolean('test.instagram_down') => Http::response('', 500),
+            str_contains($request->url(), 'refresh_access_token') => Http::response(['access_token' => 'IGrefreshedToken0001', 'expires_in' => 5184000]),
+            default => Http::response(['data' => []]),
+        };
+    });
+    $connection = instagramConnection(['access_token' => 'IGexpiringToken001', 'expires_at' => CarbonImmutable::now()->addDays(3)->toIso8601String()]);
+
+    $this->artisan('capell:social-feeds:renew-credentials')->assertSuccessful();
+    expect($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Error);
+
+    config()->set('test.instagram_down', false);
+    $this->artisan('capell:social-feeds:renew-credentials')->assertSuccessful();
+
+    expect($connection->refresh()->status)->toBe(SocialFeedConnectionStatus::Connected)
+        ->and(($connection->credentials ?? [])['access_token'])->toBe('IGrefreshedToken0001');
 });

@@ -3,14 +3,23 @@
 declare(strict_types=1);
 
 use Capell\BlockLibrary\Support\BlockRegistry;
+use Capell\Core\Data\VendorAssetData;
+use Capell\Core\Enums\ContentStructure;
+use Capell\Core\Enums\VendorAssetEnum;
+use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
+use Capell\Core\Models\Translation;
 use Capell\Frontend\Contracts\FrontendContextReader;
+use Capell\Frontend\Data\FrontendRenderContextData;
+use Capell\Frontend\Events\FrontendRenderPreparing;
 use Capell\SocialFeeds\Actions\FetchSocialFeedRenderDataAction;
 use Capell\SocialFeeds\Blocks\SocialFeedBlockRenderer;
 use Capell\SocialFeeds\Data\SocialFeedRenderData;
 use Capell\SocialFeeds\Data\SocialFeedRenderItemData;
 use Capell\SocialFeeds\Data\SocialFeedWidgetConfigData;
 use Capell\SocialFeeds\Enums\SocialFeedConnectionStatus;
+use Capell\SocialFeeds\Enums\SocialFeedLayout;
 use Capell\SocialFeeds\Models\SocialFeedConnection;
 use Capell\SocialFeeds\Models\SocialFeedItem;
 use Capell\SocialFeeds\Tests\TestCase;
@@ -24,8 +33,7 @@ it('registers a safe premium social feed block definition', function (): void {
     $definition = resolve(BlockRegistry::class)->getOrFail('social-feed');
 
     expect($definition->safeForPublicOutput)->toBeTrue()
-        ->and($definition->variantKeys())->toBe(['list', 'slideshow', 'carousel', 'paginated'])
-        ->and($definition->settings)->toHaveCount(15);
+        ->and($definition->variantKeys())->toBe(['list', 'grid']);
 });
 
 it('indexes cached feed items for public render lookups', function (): void {
@@ -70,6 +78,24 @@ it('renders cached items without leaking private connection details or raw html'
         ->and($html)->not->toContain('<script>alert("x")</script>');
 });
 
+it('draws the feed of a page without reading the database', function (): void {
+    config()->set('capell-social-feeds.render_cache_ttl_seconds', 0);
+    $site = Site::factory()->create();
+    $page = Page::factory()->create(['site_id' => $site->getKey(), 'content_structure_override' => ContentStructure::Blocks->value]);
+    $block = ['connection_id' => null, 'layout' => 'list', 'limit' => 3];
+    $page->setRelation('translation', new Translation()->setRawAttributes(['translatable_id' => $page->getKey(), 'content' => json_encode([['type' => 'social-feed', 'data' => $block]])]));
+    $context = Mockery::mock(FrontendContextReader::class, ['site' => $site]);
+    app()->instance(FrontendContextReader::class, $context);
+    $connection = SocialFeedConnection::query()->create(['site_id' => $site->getKey(), 'provider' => 'rss', 'name' => 'News', 'status' => SocialFeedConnectionStatus::Connected]);
+    SocialFeedItem::query()->create(['connection_id' => $connection->getKey(), 'provider' => 'rss', 'external_id' => 'a', 'type' => 'link', 'text' => 'Ready beforehand', 'published_at' => now()]);
+
+    event(new FrontendRenderPreparing($context, new FrontendRenderContextData($page, $site, null, null, null)));
+    DB::enableQueryLog();
+    $html = resolve(SocialFeedBlockRenderer::class)->render(resolve(BlockRegistry::class)->getOrFail('social-feed'), $block)->toHtml();
+
+    expect($html)->toContain('Ready beforehand')->and(DB::getQueryLog())->toBe([]);
+});
+
 it('fetches render data within a bounded query budget', function (): void {
     $site = Site::factory()->create();
     $connection = SocialFeedConnection::query()->create([
@@ -100,7 +126,7 @@ it('fetches render data within a bounded query budget', function (): void {
 
     $renderData = FetchSocialFeedRenderDataAction::run(SocialFeedWidgetConfigData::fromState([
         'connection_id' => $connection->getKey(),
-        'layout' => 'carousel',
+        'layout' => 'grid',
         'limit' => 3,
     ], siteId: (int) $site->getKey()));
     $items = $renderData->items;
@@ -134,7 +160,7 @@ it('caches public render data for repeated widget renders', function (): void {
 
     $config = SocialFeedWidgetConfigData::fromState([
         'connection_id' => $connection->getKey(),
-        'layout' => 'carousel',
+        'layout' => 'grid',
         'limit' => 3,
     ], siteId: (int) $site->getKey());
 
@@ -248,7 +274,7 @@ it('derives social feed media alt text when captions are hidden', function (): v
 it('keeps social feed media decorative when configured', function (): void {
     $renderData = new SocialFeedRenderData(
         config: SocialFeedWidgetConfigData::fromState([
-            'layout' => 'carousel',
+            'layout' => 'grid',
             'limit' => 1,
             'media_alt_strategy' => 'decorative',
         ], siteId: 10),
@@ -299,4 +325,20 @@ it('shows the feed again from a cache that keeps no objects', function (): void 
 
     expect($first->items)->toHaveCount(1)
         ->and(FetchSocialFeedRenderDataAction::run($config))->toEqual($first);
+});
+
+it('brings styles for each layout it offers and for every part of a post', function (): void {
+    // Outcome: a visitor sees every offered layout and part of a post styled
+    $styles = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/css/social-feed.css');
+    $registered = CapellCore::getVendorAssetsForType(VendorAssetEnum::TailwindImport)->contains(static fn (VendorAssetData $asset): bool => $asset->value === 'resources/css/social-feed.css' && $asset->packageName === 'capell-app/social-feeds');
+
+    expect($registered)->toBeTrue();
+
+    foreach (SocialFeedLayout::cases() as $layout) {
+        expect($styles)->toMatch('/\.capell-social-feed--' . $layout->value . '\s/');
+    }
+
+    foreach (['items', 'item', 'author', 'caption', 'date', 'link', 'media'] as $part) {
+        expect($styles)->toContain('.capell-social-feed__' . $part);
+    }
 });
